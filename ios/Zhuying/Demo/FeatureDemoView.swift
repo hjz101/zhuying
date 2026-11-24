@@ -80,7 +80,7 @@ struct FeatureDemoView: View {
             else if !library.isDemo && feature.id == "sourceLogin" { LegadoSourceLoginRoute(sourceID: scope) }
             else if !library.isDemo && feature.id == "sourceEdit" && (scope == "shushan" || (scope == "main" && library.sources.first?.id == "shushan")) { SourceConfigurationView(sourceID:"shushan") }
             else if !library.isDemo && feature.id == "sourceEdit" { ProductionSourceRuleEditor(sourceID: scope == "main" ? library.sources.first?.id ?? scope : scope) }
-            else if !library.isDemo && feature.id == "sourceImport" { ProductionSourceImportView() }
+            else if !library.isDemo && feature.id == "sourceImport" { ProductionSourceImportView(startInExport: scope == "export") }
             else if !library.isDemo && feature.id == "sourceSwitch" { ProductionSourceSwitchView(bookID:bookID) }
             else if !library.isDemo && feature.id == "sourceDebug" { ProductionSourceDiagnosticsView(sourceID:scope) }
             else if !library.isDemo && feature.id == "sourceBatch" { ProductionSourceDiagnosticsView(batch:true) }
@@ -103,7 +103,7 @@ struct FeatureDemoView: View {
 
     @ViewBuilder private var demoBody: some View {
         if feature.id == "sourceImport" {
-            SourceImportView()
+            SourceImportView(startInExport: scope == "export")
         } else {
             standardBody
         }

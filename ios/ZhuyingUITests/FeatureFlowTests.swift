@@ -79,7 +79,7 @@ final class FeatureFlowTests: XCTestCase {
         XCTAssertEqual(app.staticTexts["chapterTitle"].label, "第三章 山雨欲来")
         app.buttons["nextChapter"].tap()
         XCTAssertTrue(app.staticTexts["chapterTitle"].label.contains("第四章"))
-        app.buttons["返回书架"].tap()
+        app.buttons["readerClose"].tap()
         XCTAssertTrue(app.staticTexts["profileCurrentProgress"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["profileCurrentProgress"].label.contains("第4章"))
         let history = app.buttons["readingHistory"]
@@ -382,6 +382,8 @@ final class FeatureFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["sourceMore"].tap(); app.buttons["导出书源"].tap()
         XCTAssertTrue(app.navigationBars["书源导入导出"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["sourceExportPreview"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.otherElements["sourceExportDisclosure"].exists)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.buttons["sourceAdd"].tap(); app.buttons["手动新建"].tap()
         XCTAssertTrue(app.navigationBars["书源编辑"].waitForExistence(timeout: 5))

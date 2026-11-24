@@ -22,6 +22,7 @@ struct ProductionSourceAccessView: View {
 }
 
 struct ProductionSourceImportView: View {
+    var startInExport = false
     @Environment(\.themeAppearance) private var appAppearance
     @EnvironmentObject private var demo: FeatureDemoStore
     @EnvironmentObject private var library: LibraryStore
@@ -38,6 +39,16 @@ struct ProductionSourceImportView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 23) {
                 AppPageHeader(title: "书源导入导出", subtitle: "预览确认 · 版本校验 · 未支持规则保留但不执行", icon: "arrow.up.arrow.down.circle")
+                if startInExport {
+                    AppSettingsCard("导出书源", icon: "square.and.arrow.up") {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("将当前 \(demo.sources.count) 个书源导出为 JSON，保留原始规则以便迁移或备份。")
+                                .font(.system(size: 13)).lineSpacing(5)
+                            Button("导出书源 JSON") { exportSources() }
+                                .buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("sourcePackageExport")
+                        }
+                    }
+                }
                 AppSettingsCard("配置与选项", icon: "slider.horizontal.3") {
                     Picker("导入方式", selection: $method) { ForEach(["URL","JSON 文件","JSON 源码"], id: \.self) { Text($0) } }.pickerStyle(.segmented).accessibilityIdentifier("sourcePackageMethod")
                     if method == "URL" { TextField("HTTPS 书源文件链接", text: $address).textInputAutocapitalization(.never).autocorrectionDisabled().accessibilityIdentifier("sourcePackageURL") }
@@ -71,8 +82,10 @@ struct ProductionSourceImportView: View {
                         Task { let count = demo.confirmSourceImport(preview); self.preview = nil; message = await library.flushPendingWrites() ? "已保存 \(count) 个书源。" : "保存失败，请重试。" }
                     }.buttonStyle(PrimaryButtonStyle()).disabled(busy).accessibilityIdentifier("sourcePackageConfirm")
                 }
-                Button("导出书源 JSON") { do { export = try ExportFile.prepare(SourcePackages.export(demo.sources), filename: "竹影书源.json") } catch { message = error.localizedDescription } }
-                    .buttonStyle(PrimaryButtonStyle(filled: false))
+                if !startInExport {
+                    Button("导出书源 JSON") { exportSources() }
+                        .buttonStyle(PrimaryButtonStyle(filled: false)).accessibilityIdentifier("sourcePackageExport")
+                }
                 if let message { Text(message).font(.system(size: 12)).foregroundStyle(appAppearance.palette.accent).accessibilityIdentifier("sourcePackageMessage") }
             }.padding(22)
         }.appPageStyle().navigationTitle("书源导入导出").navigationBarTitleDisplayMode(.inline)
@@ -88,6 +101,10 @@ struct ProductionSourceImportView: View {
             }
             .sheet(item: $export) { file in NativeFileExporter(file: file) { _ in export = nil } }
             .onDisappear { if !choosing { operation?.cancel() } }
+    }
+    private func exportSources() {
+        do { export = try ExportFile.prepare(SourcePackages.export(demo.sources), filename: "竹影书源.json") }
+        catch { message = error.localizedDescription }
     }
     private func load() {
         preview = nil; message = nil; busy = true; operation?.cancel()

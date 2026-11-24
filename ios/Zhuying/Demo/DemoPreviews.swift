@@ -124,7 +124,7 @@ struct SourceManagementView: View {
             } label: { ThemeIcon(systemName: "plus") }.accessibilityLabel("添加书源").accessibilityIdentifier("sourceAdd")
             Menu {
                 NavigationLink { DiscoverView() } label: { ThemeLabel("发现页", systemImage: "safari") }.accessibilityIdentifier("sourcesDiscover")
-                ThemeButton("导出书源", systemImage: "square.and.arrow.up") { route = .init(sourceID: "main", featureID: "sourceImport") }
+                ThemeButton("导出书源", systemImage: "square.and.arrow.up") { route = .init(sourceID: "export", featureID: "sourceImport") }
                 ThemeButton("批量检测", systemImage: "checklist") { route = .init(sourceID: "main", featureID: "sourceBatch") }
                 ThemeButton("规则调试", systemImage: "curlybraces") { route = .init(sourceID: "main", featureID: "engine") }
             } label: { ThemeIcon(systemName: "ellipsis") }.accessibilityLabel("更多书源工具").accessibilityIdentifier("sourceMore")
@@ -465,6 +465,7 @@ struct DemoFilePreview: View {
 }
 
 struct SourceImportView: View {
+    var startInExport = false
     @Environment(\.themeAppearance) private var appAppearance
     @EnvironmentObject private var demo: FeatureDemoStore
     @State private var method = "链接"
@@ -485,6 +486,16 @@ struct SourceImportView: View {
                 Text("导入书源").font(.system(size: 25, weight: .medium, design: .serif))
                 Text("粘贴分享链接，或从文件中选择 JSON 书源。")
                     .font(.system(size: 12)).foregroundStyle(appAppearance.palette.muted)
+                if startInExport {
+                    AppSettingsCard("导出书源", icon: "square.and.arrow.up") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("当前 \(demo.sources.count) 个书源 · JSON 预览")
+                                .font(.system(size: 12)).foregroundStyle(appAppearance.palette.muted)
+                            Text(exportJSON).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("sourceExportPreview")
+                        }
+                    }
+                }
                 Picker("导入方式", selection: $method) {
                     ThemeLabel("链接", systemImage: "link").tag("链接")
                     ThemeLabel("文件", systemImage: "doc").tag("文件")
@@ -537,13 +548,15 @@ struct SourceImportView: View {
                 if let message { ThemeLabel(message, systemImage: "checkmark.circle").font(.system(size: 12)).accessibilityIdentifier("sourceImportResult") }
                 Text("导入的基本信息仅保留在本次运行中，暂不执行书源规则。")
                     .font(.system(size: 11)).foregroundStyle(appAppearance.palette.muted)
-                Divider()
-                DisclosureGroup("导出书源 · JSON 预览") {
-                    Text("仅展示当前列表的基本信息，不写入文件或导出解析规则。")
-                        .font(.system(size: 11)).foregroundStyle(appAppearance.palette.muted).padding(.vertical, 8)
-                    Text(exportJSON).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("sourceExportPreview")
-                }.font(.system(size: 13)).accessibilityIdentifier("sourceExportDisclosure")
+                if !startInExport {
+                    Divider()
+                    DisclosureGroup("导出书源 · JSON 预览") {
+                        Text("仅展示当前列表的基本信息，不写入文件或导出解析规则。")
+                            .font(.system(size: 11)).foregroundStyle(appAppearance.palette.muted).padding(.vertical, 8)
+                        Text(exportJSON).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading).accessibilityIdentifier("sourceExportPreview")
+                    }.font(.system(size: 13)).accessibilityIdentifier("sourceExportDisclosure")
+                }
             }.padding(22)
         }.appPageStyle().navigationTitle("书源导入导出").navigationBarTitleDisplayMode(.inline)
             .onChange(of: method) { _, _ in clearPreview(); filename = nil; linkFocused = false }

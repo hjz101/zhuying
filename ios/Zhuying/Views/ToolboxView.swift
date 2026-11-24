@@ -136,7 +136,7 @@ struct ToolboxView: View {
                     .accessibilityValue(expandedDetails.contains(item) ? "已展开" : "已收起")
                 if expandedDetails.contains(item) {
                     if item == .files {
-                        Text("文件统一从智能导入选择；当前实际支持 TXT 和文字 PDF。以下是各格式的演示页面。")
+                        Text("文件统一从智能导入选择；当前实际支持 TXT、EPUB 和 PDF。以下是各格式的演示页面。")
                             .font(.system(size: 11)).foregroundStyle(appAppearance.palette.muted).padding(.vertical, 10)
                     }
                     rows(item.secondaryFeatures)

@@ -46,4 +46,13 @@ final class SourcePackageFlowTests: XCTestCase {
         app.terminate(); app.launchArguments = ["--ui-testing","--production","--preserve-ui-test-state"]; app.launch(); openSources(app)
         XCTAssertTrue(row.waitForExistence(timeout:5))
     }
+    @MainActor func testExportEntryShowsExportCardBeforeImportForm() {
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production"]; app.launch(); openSources(app)
+        app.buttons["sourceMore"].tap(); app.buttons["导出书源"].tap()
+        XCTAssertTrue(app.navigationBars["书源导入导出"].waitForExistence(timeout: 5))
+        let export = app.buttons["sourcePackageExport"]
+        XCTAssertTrue(export.waitForExistence(timeout: 5))
+        XCTAssertTrue(export.isHittable)
+    }
 }

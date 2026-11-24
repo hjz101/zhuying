@@ -114,7 +114,30 @@ final class LegadoBookSourceTests: XCTestCase {
         let cached = try await recent.document(bookID: book.id, chapterID: chapter.id, fingerprint: "original")
         XCTAssertEqual(cached, document)
     }
-    private func source(json: Bool = false, id: String = "original-legado", searchURL: String? = nil) throws -> DemoSource {
+    func testContentReplaceRegexPurgesOnlyMatchedProseAfterSourceExtraction() async throws {
+        let source = try source(replaceRegex: "##山谷## Bamboo")
+        let adapter = try LegadoBookSource(source: source, transport: LegadoFixtureTransport())
+        let search = try await adapter.search(query: "山海", page: 1)
+        let book = try await adapter.details(for: XCTUnwrap(search.books.first))
+        let chapters = try await adapter.chapters(for: book)
+        let document = try await adapter.document(for: chapters[0], book: book)
+        XCTAssertEqual(document.paragraphs.map(\.text), ["午后，竹影落在信笺上。", "接续段落。", "这封信来自 Bamboo。"])
+    }
+    func testInvalidContentReplaceRegexFailsOpenAsAnExplicitRuleError() async throws {
+        let source = try source(replaceRegex: "##([##")
+        let adapter = try LegadoBookSource(source: source, transport: LegadoFixtureTransport())
+        let search = try await adapter.search(query: "山海", page: 1)
+        let book = try await adapter.details(for: XCTUnwrap(search.books.first))
+        let chapters = try await adapter.chapters(for: book)
+        do {
+            _ = try await adapter.document(for: chapters[0], book: book)
+            XCTFail("An invalid replacement rule must not fall back to unfiltered prose")
+        } catch {
+            let wrapped = LegadoRuleExecutionError.unwrapped(error)
+            XCTAssertFalse(wrapped is LegadoCompatibilityError)
+        }
+    }
+    private func source(json: Bool = false, id: String = "original-legado", searchURL: String? = nil, replaceRegex: String? = nil) throws -> DemoSource {
         var row: [String: Any] = [
             "bookSourceName": "竹影原创阅读规则回归", "bookSourceUrl": "https://fixture.test/",
             "searchUrl": searchURL ?? "/search?key={{key}}&page={{page}},{\"method\":\"POST\",\"body\":\"key={{key}}\",\"headers\":{\"X-Stage\":\"search\"}}",
@@ -130,6 +153,11 @@ final class LegadoBookSourceTests: XCTestCase {
             row["ruleBookInfo"] = ["name": "$.name", "author": "$.author", "intro": "$.intro", "tocUrl": "$.toc"]
             row["ruleToc"] = ["chapterList": "$.chapters[*]", "chapterName": "$.name", "chapterUrl": "$.url"]
             row["ruleContent"] = ["content": #"@js:java.put('marker','原创尾注'); java.get(JSON.parse(result).endpoint).body() + '\n' + java.get('marker')"#]
+        }
+        if let replaceRegex {
+            var content = row["ruleContent"] as? [String: String] ?? [:]
+            content["replaceRegex"] = replaceRegex
+            row["ruleContent"] = content
         }
         var source = DemoSource(id: id, name: "竹影原创阅读规则回归", detail: "原创 fixture", url: "https://fixture.test/")
         source.configuration = try JSONSerialization.data(withJSONObject: row, options: .sortedKeys)

@@ -4,14 +4,14 @@
 
 ## 审查结论
 
-1. `LegadoSourceDefinition.decode` 只校验六个顶层字符串，未对 `loginUi`、`eventListener`、`customButton` 做类型校验；无效类型会进入配置字典并在后续功能中以不容易定位的方式失败。
+1. `LegadoSourceDefinition.decode` 未对 `eventListener`、`customButton` 做字符串类型校验；无效类型会进入配置字典并在后续功能中以不容易定位的方式失败。`loginUi` 允许原版数组或 JSON 字符串，畸形控件由 `LegadoLoginDefinition` 在登录入口校验。
 2. `ruleContent.replaceRegex` 是原版书源的独立内容替换字段。当前 `LegadoBookSource` 只把通用规则管线应用到 `content` 字段，文档也把它列为未支持；因此带该字段的书源无法得到应有的正文净化结果。
-3. `ruleToc.isVolume`、`isVip`、`isPay` 与 `ruleContent.nextContentUrl` 目前没有通用执行路径。仓库已有受限的分卷、受限章和翻页能力，但把这些字段误当成正文或普通章节会造成错误可读性结论，需要继续明确失败而不是猜测语义。
+3. `ruleToc.isVolume`、`isVip`、`isPay` 目前没有通用执行路径；把它们误当成正文或普通章节会造成错误可读性结论，需要继续明确失败而不是猜测语义。`ruleContent.nextContentUrl` 已有受限的分页实现，继续保留。
 4. 当前机器上普通 `npm test` 有 7 项环境相关失败：5 项网关测试因沙箱禁止 `listen 127.0.0.1`，1 项 codesign 测试因系统应用签名数据变化，1 项主题文档测试因 Swift 模块缓存无写权限。Xcode 编译可通过；书源定向单测 27 项通过。这些属于验证环境限制，不通过放宽测试掩盖。
 
 ## 范围
 
-- 在定义解码阶段校验 `loginUi`、`eventListener`、`customButton` 必须是字符串或空值，保持原版配置中的未知字段和值不变。
+- 在定义解码阶段校验 `eventListener`、`customButton` 必须是字符串或空值；补一条测试确认 `loginUi` 的畸形控件由既有登录解析器拒绝，保持原版配置中的未知字段和值不变。
 - 实现 `ruleContent.replaceRegex` 的独立规则执行：在正文提取之后、段落封装和持久化之前运行；使用现有 `LegadoRuleEngine`，保留结构化输入语义，并沿用规则大小、输出、时间和取消额度。
 - 对 `isVolume`、`isVip`、`isPay`、`nextContentUrl` 保持显式“尚未支持”诊断，不尝试猜测字段含义，不把字段存在本身当作失败。
 - 更新兼容说明，明确 `replaceRegex` 已支持，以及其余字段仍然不支持的边界。

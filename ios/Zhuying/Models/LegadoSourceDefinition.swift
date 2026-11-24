@@ -39,6 +39,11 @@ struct LegadoSourceDefinition {
         for key in ["bookSourceUrl", "searchUrl", "header", "jsLib", "loginUrl", "exploreUrl"] {
             if let value = raw[key], !(value is NSNull), !(value is String) { throw LegadoCompatibilityError.invalid(key) }
         }
+        // loginUi is a JSON string or a native array of controls; the dedicated
+        // login parser validates its structure when the login entry is used.
+        for key in ["eventListener", "customButton"] {
+            if let value = raw[key], !(value is NSNull), !(value is String) { throw LegadoCompatibilityError.invalid(key) }
+        }
         func string(_ key: String) -> String { raw[key] as? String ?? "" }
         func rules(_ key: String) throws -> [String: String] {
             guard let value = raw[key] else { return [:] }

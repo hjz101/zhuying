@@ -587,7 +587,7 @@ private final class LegadoSourceWorker {
     }
 
     func document(_ chapter: ChapterRecord, book: LibraryBookRecord) throws -> ChapterDocument {
-        try rejectUnsupported(definition.content, section: "ruleContent", fields: ["webJs", "sourceRegex", "replaceRegex", "payAction"])
+        try rejectUnsupported(definition.content, section: "ruleContent", fields: ["webJs", "sourceRegex", "payAction"])
         _ = try reference(book)
         guard chapter.bookID == book.id, chapter.access == .readable else { throw ContentFailure.restricted }
         try configure(book: book, chapter: chapter)
@@ -614,7 +614,11 @@ private final class LegadoSourceWorker {
             let response = try fetch(address)
             if otherURLs.contains(response.url.absoluteString) { break }
             let raw = try field(definition.content["content"], in: response.text, baseURL: response.url, location: .content)
-            let extracted = try LegadoReaderContent.parse(raw, baseURL: response.url, allowedOrigins: http.policy.allowedOrigins) { imageURL in
+            var processed = raw
+            if let replace = definition.content["replaceRegex"], !replace.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                processed = try withRuleField(.contentReplace, input: raw) { try engine.text(replace, in: raw, baseURL: response.url) }
+            }
+            let extracted = try LegadoReaderContent.parse(processed, baseURL: response.url, allowedOrigins: http.policy.allowedOrigins) { imageURL in
                 guard commentImageBytes < 1024 * 1024 else { return "" }
                 let svg = try self.http.request(imageURL.absoluteString, baseURL: response.url, headers: self.headers).text
                 commentImageBytes += svg.utf8.count

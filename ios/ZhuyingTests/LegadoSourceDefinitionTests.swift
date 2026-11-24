@@ -51,4 +51,21 @@ final class LegadoSourceDefinitionTests: XCTestCase {
         value = row(); value["ruleContent"] = ["content": true]
         XCTAssertThrowsError(try definition(value))
     }
+    func testEventListenerAndCustomButtonFieldsMustBeStringsBeforeARuleSourceIsRunnable() throws {
+        var valid = row(); valid["loginUi"] = [["name": "原创账号", "type": "text"]]; valid["eventListener"] = "原创监听"; valid["customButton"] = "原创按钮"
+        XCTAssertNoThrow(try definition(valid))
+        var invalidLogin = row(); invalidLogin["loginUi"] = ["unexpected": "object"]
+        XCTAssertNoThrow(try definition(invalidLogin))
+        var invalidEvent = row(); invalidEvent["eventListener"] = ["unexpected": "object"]
+        XCTAssertThrowsError(try definition(invalidEvent))
+        var invalidButton = row(); invalidButton["customButton"] = ["unexpected": "object"]
+        XCTAssertThrowsError(try definition(invalidButton))
+    }
+    func testMalformedLoginUIControlsAreRejectedByTheDedicatedLoginParser() throws {
+        var invalid = row(); invalid["loginUi"] = ["unexpected": "object"]
+        XCTAssertNoThrow(try definition(invalid))
+        var source = DemoSource(id: "legado-login-test", name: "竹影原创规则", detail: "", url: row()["bookSourceUrl"] as? String ?? "")
+        source.configuration = try JSONSerialization.data(withJSONObject: invalid)
+        XCTAssertThrowsError(try LegadoLoginDefinition.parse(source))
+    }
 }

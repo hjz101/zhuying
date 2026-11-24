@@ -29,11 +29,11 @@ final class LiveSourceAcceptanceTests: XCTestCase {
             }
             let before = app.textViews["continuousText"].value as? String
             let shot = XCTAttachment(screenshot:app.screenshot()); shot.name = "Live-" + work.title + "-third-chapter"; shot.lifetime = .keepAlways; add(shot)
-            app.buttons["返回书架"].tap(); app.terminate(); app.launch(); XCTAssertTrue(app.tabBars.buttons["我的"].waitForExistence(timeout:15)); app.tabBars.buttons["我的"].tap()
+            app.buttons["readerClose"].tap(); app.terminate(); app.launch(); XCTAssertTrue(app.tabBars.buttons["我的"].waitForExistence(timeout:15)); app.tabBars.buttons["我的"].tap()
             let resume = app.buttons["profileContinueReading"]; XCTAssertTrue(resume.waitForExistence(timeout:15)); resume.tap()
             let restored = expectation(for:NSPredicate(format:"value CONTAINS %@",work.chapters.last!.title),evaluatedWith:app.textViews["continuousText"]); wait(for:[restored],timeout:90)
             XCTAssertEqual(app.textViews["continuousText"].value as? String,before)
-            app.buttons["返回书架"].tap(); app.terminate()
+            app.buttons["readerClose"].tap(); app.terminate()
         }
     }
 }

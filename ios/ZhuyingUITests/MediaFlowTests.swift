@@ -44,7 +44,7 @@ final class MediaFlowTests: XCTestCase {
         app.buttons["mediaAddBookmark"].tap(); app.buttons["mediaBookmarks"].tap()
         XCTAssertTrue(app.navigationBars["页面书签"].waitForExistence(timeout:5))
         XCTAssertTrue(app.buttons.matching(NSPredicate(format:"label CONTAINS '第 2 页'")).firstMatch.exists)
-        app.buttons["完成"].tap(); app.buttons["返回书架"].tap()
+        app.buttons["完成"].tap(); app.buttons["mediaReaderClose"].tap()
         app.terminate(); app.launchArguments = ["--ui-testing","--production","--preserve-ui-test-state"]; app.launch()
         XCTAssertTrue(app.buttons["continueReading"].waitForExistence(timeout:10)); app.buttons["continueReading"].tap(); status("第 2 / 3 页",app)
         XCUIDevice.shared.orientation = .landscapeLeft; status("第 2 / 3 页",app); XCUIDevice.shared.orientation = .portrait
@@ -61,7 +61,7 @@ final class MediaFlowTests: XCTestCase {
         XCTAssertTrue(app.images["漫画页面"].waitForExistence(timeout:10))
         app.buttons["mediaNextPage"].tap(); status("第 2 / 2 页",app); app.buttons["mediaAddBookmark"].tap()
         app.segmentedControls["mediaDisplayMode"].buttons["条漫"].tap(); status("第 2 / 2 页",app)
-        app.buttons["返回书架"].tap(); app.terminate(); app.launchArguments = ["--ui-testing","--production","--preserve-ui-test-state"]; app.launch()
+        app.buttons["mediaReaderClose"].tap(); app.terminate(); app.launchArguments = ["--ui-testing","--production","--preserve-ui-test-state"]; app.launch()
         XCTAssertTrue(app.buttons["continueReading"].waitForExistence(timeout:10)); app.buttons["continueReading"].tap(); status("第 2 / 2 页",app)
     }
 }

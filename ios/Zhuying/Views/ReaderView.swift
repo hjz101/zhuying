@@ -15,6 +15,7 @@ struct ReaderView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let book: Book
+    private let closeLabel: String
     private let resume: Bool
     private let startingAnchor: ReadingAnchor?
     @State private var showBookmarks = false
@@ -54,8 +55,8 @@ struct ReaderView: View {
     @State private var commentUpgradeAttempts = Set<String>()
     private let readingTimer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    init(book: Book, initialChapter: Int, resume: Bool = true, startingAnchor: ReadingAnchor? = nil, repository: (any ChapterDocumentLoading)? = nil) {
-        self.book = book; self.resume = resume
+    init(book: Book, initialChapter: Int, resume: Bool = true, startingAnchor: ReadingAnchor? = nil, repository: (any ChapterDocumentLoading)? = nil, closeLabel: String = "返回书架") {
+        self.book = book; self.closeLabel = closeLabel; self.resume = resume
         self.startingAnchor = startingAnchor
         _loading = StateObject(wrappedValue: ReadingSessionController(repository: repository ?? EmbeddedChapterRepository(book: book)))
         _chapter = State(initialValue: initialChapter)
@@ -281,7 +282,8 @@ struct ReaderView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Button { save(); dismiss() } label: { ThemeIcon(systemName: "chevron.down").font(.system(size: 17, weight: .medium)).frame(width: 44, height: 44) }.accessibilityLabel("返回书架")
+            Button { save(); dismiss() } label: { ThemeIcon(systemName: "chevron.down").font(.system(size: 17, weight: .medium)).frame(width: 44, height: 44) }
+                .accessibilityLabel(closeLabel).accessibilityIdentifier("readerClose")
             Spacer(minLength: 0)
             VStack(spacing: 5) {
                 Text(book.title).font(.system(size: 13, weight: .medium, design: .serif)).tracking(2)

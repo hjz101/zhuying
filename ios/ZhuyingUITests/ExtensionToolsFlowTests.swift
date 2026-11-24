@@ -63,7 +63,7 @@ final class ExtensionToolsFlowTests: XCTestCase {
         if app.buttons["从本章开头打开"].waitForExistence(timeout:3) { app.buttons["从本章开头打开"].tap() }
         if app.buttons["dismissGestureGuide"].waitForExistence(timeout:2) { app.buttons["dismissGestureGuide"].tap() }
         let rendered = expectation(for:NSPredicate(format:"value CONTAINS '处理段落'"),evaluatedWith:app.textViews["continuousText"]); wait(for:[rendered],timeout:10)
-        app.buttons["返回书架"].tap(); app.terminate(); app.launchArguments = ["--ui-testing","--production","--preserve-ui-test-state"]; app.launch(); app.buttons["continueReading"].tap()
+        app.buttons["readerClose"].tap(); app.terminate(); app.launchArguments = ["--ui-testing","--production","--preserve-ui-test-state"]; app.launch(); app.buttons["continueReading"].tap()
         let restored = expectation(for:NSPredicate(format:"value CONTAINS '处理段落'"),evaluatedWith:app.textViews["continuousText"]); wait(for:[restored],timeout:10)
     }
     @MainActor func testBrowserRejectsNonHTTPSWithoutLoadingOrImporting() {

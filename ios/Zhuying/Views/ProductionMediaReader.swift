@@ -29,6 +29,7 @@ import ImageIO
 struct ProductionMediaReader: View {
     @Environment(\.themeAppearance) private var appAppearance
     let book: Book
+    var closeLabel = "返回书架"
     @EnvironmentObject private var library: LibraryStore
     @Environment(\.dismiss) private var dismiss
     @State private var page = 0
@@ -63,7 +64,7 @@ struct ProductionMediaReader: View {
                     }
                 }.padding(.horizontal,18).background(.regularMaterial)
             }.navigationTitle(book.title).navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement:.topBarLeading) { Button("返回书架") { dismiss() } } }
+                .toolbar { ToolbarItem(placement:.topBarLeading) { Button(closeLabel) { dismiss() }.accessibilityIdentifier("mediaReaderClose") } }
                 .background(ThemeSurface()).tint(appAppearance.palette.primary)
                 .task {
                     restore = (library.mediaLocations[book.id] ?? .init(page:0)).validated(pages:media.pageCount); page = restore.page; continuous = media.kind == .pdf

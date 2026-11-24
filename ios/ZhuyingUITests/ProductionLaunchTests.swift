@@ -113,7 +113,7 @@ final class ProductionLaunchTests: XCTestCase {
         app.buttons["readerSettings"].tap()
         XCTAssertTrue(app.navigationBars["阅读偏好"].waitForExistence(timeout: 5))
         app.buttons["完成"].tap()
-        app.buttons["返回书架"].tap()
+        app.buttons["readerClose"].tap()
         app.terminate()
         app.launchArguments = ["--ui-testing", "--production", "--preserve-ui-test-state", "--corrupt-migrated-legacy-fixtures"]
         app.launch()

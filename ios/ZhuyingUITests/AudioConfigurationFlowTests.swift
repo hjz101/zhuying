@@ -51,7 +51,7 @@ final class AudioConfigurationFlowTests: XCTestCase {
         wait(for:[resumed],timeout:5)
         let stop = app.buttons["narrationStop"]; for _ in 0..<5 { if stop.isHittable { break }; app.swipeUp() }; stop.tap()
         XCTAssertEqual(app.staticTexts["narrationStatus"].label,"尚未播放")
-        app.buttons["完成"].tap(); app.buttons["返回书架"].tap(); app.tabBars.buttons["足迹"].tap()
+        app.buttons["完成"].tap(); app.buttons["readerClose"].tap(); app.tabBars.buttons["足迹"].tap()
         let total = app.staticTexts["activityListeningTotal"]; XCTAssertTrue(total.waitForExistence(timeout:5)); XCTAssertFalse(total.label.contains("0 分钟"))
         app.terminate(); app.launchArguments = ["--ui-testing","--production","--preserve-ui-test-state"]; app.launch()
         XCTAssertFalse(app.otherElements["productionMiniPlayer"].exists)

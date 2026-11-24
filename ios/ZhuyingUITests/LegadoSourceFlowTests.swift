@@ -68,13 +68,13 @@ final class LegadoSourceFlowTests: XCTestCase {
         let next = expectation(for: NSPredicate(format: "value CONTAINS %@", phrase.replacingOccurrences(of: "第1章", with: "第2章")), evaluatedWith: app.textViews["continuousText"])
         wait(for: [next], timeout: 10)
         let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = scripted ? "Legado-Synchronous-Script-Reader" : "Legado-HTML-Rule-Reader"; screenshot.lifetime = .keepAlways; add(screenshot)
-        app.buttons["返回书架"].tap()
+        app.buttons["readerClose"].tap()
         app.terminate(); app.launchArguments = ["--ui-testing", "--production", "--legado-fixtures", "--preserve-ui-test-state"] + (themed ? ["--global-theme-fixtures"] : []); app.launch()
         XCTAssertTrue(app.buttons["continueReading"].waitForExistence(timeout: 10)); app.buttons["continueReading"].tap()
         let restored = expectation(for: NSPredicate(format: "value CONTAINS %@", phrase.replacingOccurrences(of: "第1章", with: "第2章")), evaluatedWith: app.textViews["continuousText"])
         wait(for: [restored], timeout: 10)
         if themed {
-            app.buttons["返回书架"].tap(); app.tabBars.buttons["我的"].tap()
+            app.buttons["readerClose"].tap(); app.tabBars.buttons["我的"].tap()
             let themes = app.buttons["profileThemes"]; reveal(themes, app: app); themes.tap()
             XCTAssertEqual(app.staticTexts["globalThemeCurrent"].label, "幻想夜航")
         }

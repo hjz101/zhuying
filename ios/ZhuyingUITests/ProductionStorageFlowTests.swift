@@ -26,7 +26,7 @@ final class ProductionStorageFlowTests: XCTestCase {
         app.buttons["readerMoreTools"].tap(); app.buttons["书签"].tap()
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "bookmark-open-")).firstMatch.tap()
         let restored = expectation(for: NSPredicate(format: "value CONTAINS %@", "升级前已经读到的真实段落"), evaluatedWith: app.textViews["continuousText"]); wait(for: [restored], timeout: 5)
-        app.buttons["返回书架"].tap()
+        app.buttons["readerClose"].tap()
         app.buttons["shelf-feature-shelf"].tap()
         let group = app.textFields["shelfNewGroup"]; XCTAssertTrue(group.waitForExistence(timeout: 5)); group.tap(); group.typeText("空的分组")
         app.buttons["createShelfGroup"].tap()

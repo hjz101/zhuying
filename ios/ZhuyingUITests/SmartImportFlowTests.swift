@@ -105,7 +105,7 @@ final class SmartImportFlowTests: XCTestCase {
         assertReaderText("这是从系统文件选择器导入的真实正文。", app: app)
         app.buttons["nextChapter"].tap()
         XCTAssertEqual(app.staticTexts["chapterTitle"].label, "第二章 回声")
-        app.buttons["返回书架"].tap()
+        app.buttons["readerClose"].tap()
         app.terminate(); app.launchArguments = ["--ui-testing", "--preserve-ui-test-state"]; app.launch()
         app.tabBars.buttons["我的"].tap()
         XCTAssertEqual(app.staticTexts["profileCurrentBook"].label, "导入测试")

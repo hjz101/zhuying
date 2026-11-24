@@ -18,7 +18,7 @@ final class ContentToolsFlowTests: XCTestCase {
         let rendered = expectation(for: NSPredicate(format: "value CONTAINS '保留的第一章正文'"), evaluatedWith: text)
         wait(for: [rendered], timeout: 10)
         XCTAssertEqual(app.staticTexts["chapterTitle"].label, "第一章 旧信")
-        app.buttons["返回书架"].tap()
+        app.buttons["readerClose"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.tabBars.buttons["足迹"].tap()

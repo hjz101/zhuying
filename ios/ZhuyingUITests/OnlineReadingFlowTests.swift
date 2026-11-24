@@ -34,7 +34,7 @@ final class OnlineReadingFlowTests: XCTestCase {
                 wait(for: [rendered], timeout: 10)
                 if chapter < 3 { app.buttons["nextChapter"].tap() }
             }
-            app.buttons["返回书架"].tap()
+            app.buttons["readerClose"].tap()
             app.navigationBars.buttons.element(boundBy: 0).tap()
         }
         app.terminate(); app.launchArguments = ["--ui-testing", "--production", "--preserve-ui-test-state"]; app.launch()

@@ -213,8 +213,8 @@ struct RootView: View {
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("完成") { showPlayer = false } } } }
         }
         .fullScreenCover(item: $store.reader) { session in
-            if session.book.media != nil { ProductionMediaReader(book:session.book).id(session.id).environmentObject(store) }
-            else { ReaderView(book: session.book, initialChapter: session.chapter, resume: session.resume, startingAnchor: session.anchor, repository: store.chapterRepository(for: session.book)).id(session.id).environmentObject(store) }
+            if session.book.media != nil { ProductionMediaReader(book:session.book, closeLabel:readerCloseLabel).id(session.id).environmentObject(store) }
+            else { ReaderView(book: session.book, initialChapter: session.chapter, resume: session.resume, startingAnchor: session.anchor, repository: store.chapterRepository(for: session.book), closeLabel: readerCloseLabel).id(session.id).environmentObject(store) }
         }
         .alert("本地记录提示", isPresented: Binding(get: { store.storageMessage != nil }, set: { if !$0 { store.storageMessage = nil } })) {
             if !store.isDemo { Button("重试") { Task { await store.retryStorage() } } }
@@ -228,6 +228,17 @@ struct RootView: View {
         .buttonStyle(ThemeButtonFeedbackStyle())
         .progressViewStyle(ThemeProgressStyle())
         .preferredColorScheme(globalTheme.active.document.app.dark ? .dark : .light)
+    }
+    private var readerCloseLabel: String {
+        switch selectedTab {
+        case .shelf: "返回书架"
+        case .footprints: "返回足迹"
+        case .discover: "返回发现"
+        case .sources: "返回书源"
+        case .tools: "返回工具"
+        case .profile: "返回我的"
+        case .search: "返回搜索"
+        }
     }
     private func configureSource() {
         Task {

@@ -2,6 +2,32 @@ import XCTest
 
 final class ReaderFlowTests: XCTestCase {
     @MainActor
+    func testReaderCloseLabelReflectsTheTabThatOpenedIt() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing"]
+        app.launch()
+        let shelfRead = app.buttons["continueReading"]
+        XCTAssertTrue(shelfRead.waitForExistence(timeout: 10))
+        shelfRead.tap()
+        let guide = app.buttons["dismissGestureGuide"]
+        if guide.waitForExistence(timeout: 3) { guide.tap() }
+        let close = app.buttons["readerClose"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCTAssertEqual(close.label, "返回书架")
+        close.tap()
+
+        app.tabBars.buttons["我的"].tap()
+        let profileRead = app.buttons["profileContinueReading"]
+        for _ in 0..<8 { if profileRead.isHittable { break }; app.swipeUp() }
+        XCTAssertTrue(profileRead.isHittable)
+        profileRead.tap()
+        if guide.waitForExistence(timeout: 2) { guide.tap() }
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCTAssertEqual(close.label, "返回我的")
+        close.tap()
+        XCTAssertTrue(app.navigationBars["我的"].waitForExistence(timeout: 5))
+    }
+    @MainActor
     func testShelfPrimaryCategoriesAndSecondaryFilters() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
@@ -301,7 +327,7 @@ final class ReaderFlowTests: XCTestCase {
         app.buttons["nextChapter"].tap()
         let chapter = app.staticTexts["chapterTitle"].label
         XCTAssertTrue(chapter.hasPrefix("第三章"))
-        app.buttons["返回书架"].tap()
+        app.buttons["readerClose"].tap()
 
         reveal(stars, in: app)
         XCTAssertTrue(app.descendants(matching: .any)["shelf-spine-cover-stars"].firstMatch.exists, "Reading a spine promotes that book to the forward-facing cover")
@@ -399,7 +425,7 @@ final class ReaderFlowTests: XCTestCase {
         app.buttons["完成"].tap()
         assertFloatingToolbar(in: app)
         capture(app, name: "FloatingReaderToolbarDark")
-        app.buttons["返回书架"].tap()
+        app.buttons["readerClose"].tap()
         XCTAssertTrue(resume.waitForExistence(timeout: 5))
         resume.tap()
         XCTAssertTrue(app.staticTexts["第五章 灯火入梦"].waitForExistence(timeout: 5))
@@ -425,7 +451,7 @@ final class ReaderFlowTests: XCTestCase {
         app.buttons["detailRead"].tap()
         acknowledgeFirstGuide(in: app)
         XCTAssertTrue(app.staticTexts["第一章 山脚少年"].waitForExistence(timeout: 5))
-        app.buttons["返回书架"].tap()
+        app.buttons["readerClose"].tap()
         app.tabBars.buttons["书架"].tap()
         XCTAssertTrue(app.buttons["阅读云海问道"].waitForExistence(timeout: 5))
     }
@@ -786,7 +812,7 @@ final class ReaderFlowTests: XCTestCase {
         app.buttons["detailRead"].tap()
         acknowledgeFirstGuide(in: app)
         XCTAssertTrue(app.staticTexts["chapterTitle"].waitForExistence(timeout: 5))
-        app.buttons["返回书架"].tap()
+        app.buttons["readerClose"].tap()
         app.tabBars.buttons["我的"].tap()
         app.buttons["readingHistory"].tap()
         XCTAssertTrue(app.buttons["history-echo"].waitForExistence(timeout: 5))
@@ -807,7 +833,7 @@ final class ReaderFlowTests: XCTestCase {
         acknowledgeFirstGuide(in: app)
         XCTAssertTrue(app.staticTexts["chapterTitle"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["chapterTitle"].label, "第十章 长夜将明")
-        app.buttons["返回书架"].tap()
+        app.buttons["readerClose"].tap()
         app.buttons["shelfUpdates"].tap()
         XCTAssertTrue(app.staticTexts["更新 2 章"].waitForExistence(timeout: 5))
         let simulate = app.buttons["simulateUpdates"]
@@ -833,7 +859,7 @@ final class ReaderFlowTests: XCTestCase {
         add(preview)
         acknowledgeFirstGuide(in: app)
         XCTAssertEqual(app.staticTexts["chapterTitle"].label, "第三章 山雨欲来")
-        app.buttons["返回书架"].tap()
+        app.buttons["readerClose"].tap()
         app.tabBars.buttons["搜索"].tap()
         let search = app.searchFields.firstMatch
         search.tap(); search.typeText("群星")
@@ -841,7 +867,7 @@ final class ReaderFlowTests: XCTestCase {
         app.buttons["detailRead"].tap()
         XCTAssertTrue(app.staticTexts["第二章 未来来信"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["gestureGuideTitle"].exists)
-        app.buttons["返回书架"].tap()
+        app.buttons["readerClose"].tap()
         app.terminate()
         app.launchArguments = ["--ui-testing", "--preserve-ui-test-state"]
         app.launch()

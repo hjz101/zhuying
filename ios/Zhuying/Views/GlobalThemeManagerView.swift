@@ -236,18 +236,53 @@ struct GlobalThemeManagerView: View {
 }
 
 private struct GlobalThemeAdjustmentView: View {
+    @Environment(\.themeAppearance) private var appAppearance
     @EnvironmentObject private var library: LibraryStore
     var body: some View {
-        List {
-            Section {
-                NavigationLink { GlobalThemeEditorView() } label: { ThemeLabel("界面配色、背景与图标", systemImage: "paintpalette") }
-                NavigationLink { ReadingAppearanceView() } label: { ThemeLabel("阅读配色与字体", systemImage: "textformat") }
-                NavigationLink { ReadingTypographyPreferencesView() } label: { ThemeLabel("正文排版与边距", systemImage: "text.alignleft") }
-                NavigationLink { ReadingPageElementsView() } label: { ThemeLabel("页眉与页脚", systemImage: "rectangle.split.3x1") }
-                NavigationLink { ReadingTitlePreferencesView() } label: { ThemeLabel("章节标题与 CSS", systemImage: "textformat.size") }
-                NavigationLink { ReadingContentPreferencesView() } label: { ThemeLabel("气泡与段评", systemImage: "bubble.left.and.bubble.right") }
-            } footer: { Text("阅读调整自动保存到当前搭配，原主题文件保留。取用其他主题的部分样式，可直接在主题预览中选择。") }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                AppSettingsCard("外观与配色", icon: "paintpalette") {
+                    VStack(spacing: 0) {
+                        ThemeSettingsLink("界面配色、背景与图标", icon: "paintpalette") { GlobalThemeEditorView() }
+                        Divider()
+                        ThemeSettingsLink("阅读配色与字体", icon: "textformat") { ReadingAppearanceView() }
+                        Divider()
+                        ThemeSettingsLink("正文排版与边距", icon: "text.alignleft") { ReadingTypographyPreferencesView() }
+                    }
+                }
+                AppSettingsCard("阅读页面", icon: "rectangle.split.3x1") {
+                    VStack(spacing: 0) {
+                        ThemeSettingsLink("页眉与页脚", icon: "rectangle.split.3x1") { ReadingPageElementsView() }
+                        Divider()
+                        ThemeSettingsLink("章节标题与 CSS", icon: "textformat.size") { ReadingTitlePreferencesView() }
+                        Divider()
+                        ThemeSettingsLink("气泡与段评", icon: "bubble.left.and.bubble.right") { ReadingContentPreferencesView() }
+                    }
+                }
+                Text("阅读调整自动保存到当前搭配，原主题文件保留。取用其他主题的部分样式，可直接在主题预览中选择。")
+                    .font(.system(size: 11)).foregroundStyle(appAppearance.palette.muted)
+                    .lineSpacing(4).padding(.horizontal, 4)
+            }.padding(20).frame(maxWidth: 760).frame(maxWidth: .infinity)
         }.appPageStyle().navigationTitle("调整搭配").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct ThemeSettingsLink<Destination: View>: View {
+    @Environment(\.themeAppearance) private var appAppearance
+    let title: String
+    let icon: String
+    let destination: Destination
+    init(_ title: String, icon: String, @ViewBuilder destination: () -> Destination) {
+        self.title = title; self.icon = icon; self.destination = destination()
+    }
+    var body: some View {
+        NavigationLink { destination } label: {
+            HStack(spacing: 10) {
+                ThemeLabel(title, systemImage: icon).font(.system(size: 13))
+                Spacer(minLength: 8)
+                ThemeIcon(systemName: "chevron.right").font(.system(size: 10)).foregroundStyle(appAppearance.palette.muted)
+            }.frame(minHeight: 48).contentShape(Rectangle())
+        }.buttonStyle(.plain)
     }
 }
 
@@ -337,20 +372,34 @@ struct GlobalThemeDetailView: View {
             }
             .sheet(isPresented: $showMulti) {
                 NavigationStack {
-                    Form {
-                        Section {
-                            Button("全选") { scopes = Set(available) }
-                            Button("清空") { scopes.removeAll() }
-                            ForEach(available) { scope in
-                                Toggle(scope.rawValue, isOn: Binding(get: { scopes.contains(scope) }, set: { if $0 { scopes.insert(scope) } else { scopes.remove(scope) } }))
-                                    .accessibilityIdentifier("globalThemeMulti-\(String(describing: scope))")
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 18) {
+                            AppSettingsCard("应用内容", icon: "checklist") {
+                                VStack(spacing: 0) {
+                                    HStack(spacing: 12) {
+                                        ThemeButton("全选", systemImage: "checkmark.circle") { scopes = Set(available) }
+                                        ThemeButton("清空", systemImage: "circle") { scopes.removeAll() }
+                                    }.frame(minHeight: 44)
+                                    Divider()
+                                    ForEach(available) { scope in
+                                        Toggle(scope.rawValue, isOn: Binding(get: { scopes.contains(scope) }, set: { if $0 { scopes.insert(scope) } else { scopes.remove(scope) } }))
+                                            .frame(minHeight: 44)
+                                            .accessibilityIdentifier("globalThemeMulti-\(String(describing: scope))")
+                                        if scope != available.last { Divider() }
+                                    }
+                                }
                             }
-                        }
-                        Section {
-                            Button("查看组合效果") { previewPage = "阅读"; showMulti = false }.disabled(scopes.isEmpty)
-                            Button("应用所选 \(scopes.count) 项") { showMulti = false; apply() }.disabled(scopes.isEmpty || themes.busy)
-                        }
-                    }.navigationTitle("选择要取用的内容").toolbar { ToolbarItem(placement: .topBarTrailing) { Button("完成") { showMulti = false } } }
+                            AppSettingsCard("预览与应用", icon: "eye") {
+                                VStack(spacing: 12) {
+                                    Button("查看组合效果") { previewPage = "阅读"; showMulti = false }
+                                        .buttonStyle(PrimaryButtonStyle(filled: false)).disabled(scopes.isEmpty)
+                                    Button("应用所选 \(scopes.count) 项") { showMulti = false; apply() }
+                                        .buttonStyle(PrimaryButtonStyle()).disabled(scopes.isEmpty || themes.busy)
+                                }
+                            }
+                        }.padding(20).frame(maxWidth: 760).frame(maxWidth: .infinity)
+                    }.appPageStyle().navigationTitle("选择要取用的内容")
+                        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("完成") { showMulti = false } } }
                 }.presentationDetents([.medium, .large])
             }
     }
@@ -427,25 +476,45 @@ struct GlobalThemeExportView: View {
     var onPrepared: (ExportFile) -> Void
     @State private var message: String?
     var body: some View {
-        Form {
-            Section("分享主题名称") { TextField("主题名称", text: $name).accessibilityIdentifier("globalThemeExportName") }
-            Section("包含的内容") { Text("当前界面配色、图标和背景，以及实际生效的阅读排版、页眉页脚、章节标题、气泡和段评样式。") }
-            Section("导出前确认") {
-                Text("分享的是外观，不含书籍、进度、账号、书源和真实评论。当前书籍／书源专属规则不会导出。")
-                ForEach(library.settings.preferences.pageElements.filter { $0.kind == "自定义文字" && !$0.text.isEmpty }) { element in
-                    Text("将附带自定义文字：\(element.text)").foregroundStyle(appAppearance.palette.accent)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                AppSettingsCard("分享主题名称", icon: "tag") {
+                    TextField("主题名称", text: $name)
+                        .textFieldStyle(.plain).padding(12)
+                        .background(appAppearance.palette.background, in: .rect(cornerRadius: 10))
+                        .accessibilityIdentifier("globalThemeExportName")
                 }
-            }
-            if let font = library.settings.preferences.fontName, font != "__serif__" {
-                Section("自定义字体的分发许可") {
-                    Text("主题包已附字体许可时会自动沿用；其他字体请填写分发许可原文，或切回系统字体再导出。")
-                    TextEditor(text: $license).frame(minHeight: 120).accessibilityIdentifier("globalThemeFontLicense")
+                AppSettingsCard("包含的内容", icon: "shippingbox") {
+                    Text("当前界面配色、图标和背景，以及实际生效的阅读排版、页眉页脚、章节标题、气泡和段评样式。")
+                        .font(.system(size: 13)).lineSpacing(6)
                 }
-            }
-            Button("生成主题包并分享") { generate(kit: false) }.accessibilityIdentifier("globalThemeGenerate")
-            Button("导出给 AI 的制作资料") { generate(kit: true) }.accessibilityIdentifier("globalThemeAuthoringKit")
-            if let message { Text(message).accessibilityIdentifier("globalThemeExportResult") }
-        }.appPageStyle().navigationTitle("打包分享").toolbar { ToolbarItem(placement: .topBarTrailing) { Button("完成") { dismiss() } } }
+                AppSettingsCard("导出前确认", icon: "checkmark.shield") {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("分享的是外观，不含书籍、进度、账号、书源和真实评论。当前书籍／书源专属规则不会导出。")
+                        ForEach(library.settings.preferences.pageElements.filter { $0.kind == "自定义文字" && !$0.text.isEmpty }) { element in
+                            Text("将附带自定义文字：\(element.text)").foregroundStyle(appAppearance.palette.accent)
+                        }
+                    }.font(.system(size: 13)).lineSpacing(6)
+                }
+                if let font = library.settings.preferences.fontName, font != "__serif__" {
+                    AppSettingsCard("自定义字体的分发许可", icon: "textformat") {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("主题包已附字体许可时会自动沿用；其他字体请填写分发许可原文，或切回系统字体再导出。")
+                                .font(.system(size: 12)).lineSpacing(5)
+                            TextEditor(text: $license).frame(minHeight: 120).padding(8)
+                                .scrollContentBackground(.hidden)
+                                .background(appAppearance.palette.background, in: .rect(cornerRadius: 10))
+                                .accessibilityIdentifier("globalThemeFontLicense")
+                        }
+                    }
+                }
+                VStack(spacing: 12) {
+                    Button("生成主题包并分享") { generate(kit: false) }.buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("globalThemeGenerate")
+                    Button("导出给 AI 的制作资料") { generate(kit: true) }.buttonStyle(PrimaryButtonStyle(filled: false)).accessibilityIdentifier("globalThemeAuthoringKit")
+                }
+                if let message { Text(message).font(.system(size: 12)).foregroundStyle(appAppearance.palette.muted).accessibilityIdentifier("globalThemeExportResult") }
+            }.padding(20).frame(maxWidth: 760).frame(maxWidth: .infinity)
+        }.scrollDismissesKeyboard(.interactively).appPageStyle().navigationTitle("打包分享").navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .topBarTrailing) { Button("完成") { dismiss() } } }
     }
     private func generate(kit: Bool) {
         message = "正在生成主题资料…"
@@ -461,6 +530,7 @@ struct GlobalThemeExportView: View {
 }
 
 struct GlobalThemeEditorView: View {
+    @Environment(\.themeAppearance) private var appAppearance
     @EnvironmentObject private var library: LibraryStore
     @Environment(\.dismiss) private var dismiss
     @State private var draft = GlobalThemeStore.shared.active
@@ -482,51 +552,71 @@ struct GlobalThemeEditorView: View {
     }
     private let colorRoles = [("background.page", "页面背景"), ("background.card", "卡片背景"), ("background.soft", "浅层背景"), ("text.primary", "主要文字"), ("text.secondary", "辅助文字"), ("accent", "强调色"), ("border", "分隔线"), ("action.primary.background", "主按钮"), ("action.primary.foreground", "按钮文字")]
     var body: some View {
-        Form {
-            Section("主题名称") { TextField("名称", text: $name); Toggle("深色界面", isOn: $draft.document.app.dark) }
-            Section("预览") { GlobalThemePreview(bundle: draft, settings: library.settings, page: $previewPage) }
-            Section("界面配色") {
-                ForEach(colorRoles, id: \.0) { role, title in
-                    ColorPicker(title, selection: Binding(get: { Color(hex: draft.document.app.colors[role].flatMap(GlobalThemePackage.hex) ?? 0) }, set: { color in
-                        let value = UIColor(color); var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
-                        value.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
-                        draft.document.app.colors[role] = String(format: "#%02X%02X%02X", Int(red * 255), Int(green * 255), Int(blue * 255))
-                    }), supportsOpacity: false)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                AppSettingsCard("主题名称", icon: "textformat") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        TextField("名称", text: $name).textFieldStyle(.plain).padding(12)
+                            .background(appAppearance.palette.background, in: .rect(cornerRadius: 10))
+                        Toggle("深色界面", isOn: $draft.document.app.dark)
+                    }
                 }
-            }
-            Section("背景图片") {
-                Picker("应用位置", selection: $backgroundRole) {
-                    Text("全局页面").tag("page"); Text("书架").tag("shelf"); Text("我的").tag("profile"); Text("设置").tag("settings"); Text("卡片").tag("card"); Text("阅读正文").tag("reader"); Text("默认封面").tag("cover.default")
+                AppSettingsCard("预览", icon: "eye") {
+                    GlobalThemePreview(bundle: draft, settings: library.settings, page: $previewPage)
                 }
-                Button("选择背景图片") { imageKind = "background"; showImage = true }
-                if selectedBackground != nil {
-                    Picker("铺放方式", selection: Binding(get: { selectedBackground?.mode ?? "fill" }, set: { mode in var value = selectedBackground; value?.mode = mode; setBackground(value) })) { Text("填充").tag("fill"); Text("适应").tag("fit"); Text("平铺").tag("tile") }
-                    HStack { Text("图片透明度"); Slider(value: Binding(get: { selectedBackground?.opacity ?? 1 }, set: { opacity in var value = selectedBackground; value?.opacity = opacity; setBackground(value) }), in: 0...1) }
-                    HStack { Text("底色遮罩"); Slider(value: Binding(get: { selectedBackground?.overlayOpacity ?? 0 }, set: { opacity in var value = selectedBackground; value?.overlayOpacity = opacity; setBackground(value) }), in: 0...1) }
-                    Button("移除此位置的背景", role: .destructive) { setBackground(nil) }
+                AppSettingsCard("界面配色", icon: "paintpalette") {
+                    VStack(spacing: 10) {
+                        ForEach(colorRoles, id: \.0) { role, title in
+                            ColorPicker(title, selection: Binding(get: { Color(hex: draft.document.app.colors[role].flatMap(GlobalThemePackage.hex) ?? 0) }, set: { color in
+                                let value = UIColor(color); var red: CGFloat = 0, green: CGFloat = 0, blue: CGFloat = 0, alpha: CGFloat = 0
+                                value.getRed(&red, green: &green, blue: &blue, alpha: &alpha)
+                                draft.document.app.colors[role] = String(format: "#%02X%02X%02X", Int(red * 255), Int(green * 255), Int(blue * 255))
+                            }), supportsOpacity: false)
+                        }
+                    }
                 }
-                if changedReaderBackground, let font = library.settings.preferences.fontName, font != "__serif__" {
-                    Text("阅读背景将随当前阅读套装保存；如使用自定义字体，请提供分发许可原文。")
-                    TextEditor(text: $fontLicense).frame(minHeight: 90)
+                AppSettingsCard("背景图片", icon: "photo") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Picker("应用位置", selection: $backgroundRole) {
+                            Text("全局页面").tag("page"); Text("书架").tag("shelf"); Text("我的").tag("profile"); Text("设置").tag("settings"); Text("卡片").tag("card"); Text("阅读正文").tag("reader"); Text("默认封面").tag("cover.default")
+                        }
+                        ThemeButton("选择背景图片", systemImage: "photo") { imageKind = "background"; showImage = true }
+                        if selectedBackground != nil {
+                            Picker("铺放方式", selection: Binding(get: { selectedBackground?.mode ?? "fill" }, set: { mode in var value = selectedBackground; value?.mode = mode; setBackground(value) })) { Text("填充").tag("fill"); Text("适应").tag("fit"); Text("平铺").tag("tile") }
+                            HStack { Text("图片透明度"); Slider(value: Binding(get: { selectedBackground?.opacity ?? 1 }, set: { opacity in var value = selectedBackground; value?.opacity = opacity; setBackground(value) }), in: 0...1) }
+                            HStack { Text("底色遮罩"); Slider(value: Binding(get: { selectedBackground?.overlayOpacity ?? 0 }, set: { opacity in var value = selectedBackground; value?.overlayOpacity = opacity; setBackground(value) }), in: 0...1) }
+                            Button("移除此位置的背景", role: .destructive) { setBackground(nil) }
+                        }
+                        if changedReaderBackground, let font = library.settings.preferences.fontName, font != "__serif__" {
+                            Text("阅读背景将随当前阅读套装保存；如使用自定义字体，请提供分发许可原文。").font(.system(size: 12))
+                            TextEditor(text: $fontLicense).frame(minHeight: 90).padding(8)
+                                .scrollContentBackground(.hidden)
+                                .background(appAppearance.palette.background, in: .rect(cornerRadius: 10))
+                        }
+                    }
                 }
-            }
-            Section("应用内图标") {
-                Picker("图标位置", selection: $iconRole) {
-                    ForEach(ThemeRoleCatalog.icons, id: \.key) { role in Text(role.title).tag(role.key) }
+                AppSettingsCard("应用内图标", icon: "app.dashed") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Picker("图标位置", selection: $iconRole) {
+                            ForEach(ThemeRoleCatalog.icons, id: \.key) { role in Text(role.title).tag(role.key) }
+                        }
+                        Picker("状态", selection: $iconState) { Text("普通").tag("normal"); Text("选中").tag("selected"); Text("禁用").tag("disabled"); Text("按下").tag("pressed"); Text("聚焦").tag("focused"); Text("加载").tag("loading") }
+                        ThemeButton("选择替换图片", systemImage: "photo.badge.plus") { imageKind = "icon"; showImage = true }
+                        Button("恢复此图标", role: .destructive) { draft.document.app.icons.removeValue(forKey: iconRole) }
+                        Text("PNG／JPEG。图片尺寸不会改变按钮的位置、点击范围或功能。其余图标可在主题包中按 symbol.系统符号名替换。")
+                            .font(.system(size: 11)).foregroundStyle(appAppearance.palette.muted)
+                    }
                 }
-                Picker("状态", selection: $iconState) { Text("普通").tag("normal"); Text("选中").tag("selected"); Text("禁用").tag("disabled"); Text("按下").tag("pressed"); Text("聚焦").tag("focused"); Text("加载").tag("loading") }
-                Button("选择替换图片") { imageKind = "icon"; showImage = true }
-                Button("恢复此图标", role: .destructive) { draft.document.app.icons.removeValue(forKey: iconRole) }
-                Text("PNG／JPEG。图片尺寸不会改变按钮的位置、点击范围或功能。其余图标可在主题包中按 symbol.系统符号名替换。")
-                    .font(.system(size: 11))
-            }
-            Section("点击反馈") {
-                HStack { Text("按下透明度"); Slider(value: $draft.document.app.motion.pressOpacity, in: 0.2...1) }
-                HStack { Text("过渡时长"); Slider(value: $draft.document.app.motion.duration, in: 0...0.4) }
-            }
-            Button("保存并应用界面主题") { save() }.accessibilityIdentifier("globalThemeEditorSave")
-            if let message { Text(message).accessibilityIdentifier("globalThemeEditorResult") }
-        }.appPageStyle().navigationTitle("制作主题")
+                AppSettingsCard("点击反馈", icon: "hand.tap") {
+                    VStack(spacing: 12) {
+                        HStack { Text("按下透明度"); Slider(value: $draft.document.app.motion.pressOpacity, in: 0.2...1) }
+                        HStack { Text("过渡时长"); Slider(value: $draft.document.app.motion.duration, in: 0...0.4) }
+                    }
+                }
+                Button("保存并应用界面主题") { save() }.buttonStyle(PrimaryButtonStyle()).accessibilityIdentifier("globalThemeEditorSave")
+                if let message { Text(message).font(.system(size: 12)).foregroundStyle(appAppearance.palette.muted).accessibilityIdentifier("globalThemeEditorResult") }
+            }.padding(20).frame(maxWidth: 760).frame(maxWidth: .infinity)
+        }.scrollDismissesKeyboard(.interactively).appPageStyle().navigationTitle("制作主题").navigationBarTitleDisplayMode(.inline)
             .nativeFileImporter(isPresented: $showImage, allowedContentTypes: [.png, .jpeg], allowsMultipleSelection: false) { result in
                 do {
                     guard let url = try result.get().first else { return }

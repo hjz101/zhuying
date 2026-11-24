@@ -58,7 +58,8 @@ final class GlobalThemeFlowTests: XCTestCase {
         let cgImage = app.screenshot().image.cgImage!
         let scale = CGFloat(cgImage.width) / app.frame.width
         let bar = app.navigationBars.firstMatch.frame
-        var points = [CGPoint(x: app.frame.width / 2, y: bar.minY + 2), CGPoint(x: app.frame.width * 0.12, y: app.frame.height - 4)]
+        // Keep the probe left of the native search field and back button.
+        var points = [CGPoint(x: bar.minX + 8, y: bar.minY + 2), CGPoint(x: app.frame.width * 0.12, y: app.frame.height - 4)]
         if app.keyboards.firstMatch.exists { points.removeLast() }
         for (location, point) in points.enumerated() {
             let rect = CGRect(x: floor(point.x * scale), y: floor(point.y * scale), width: 1, height: 1)
@@ -280,6 +281,33 @@ final class GlobalThemeFlowTests: XCTestCase {
         if app.buttons["Open"].waitForExistence(timeout: 1) { app.buttons["Open"].tap() }
         else if app.buttons["打开"].exists { app.buttons["打开"].tap() }
     }
+    @MainActor func testThemeSubpagesUseThemedScrollingCardsAndMultiSelectSheet() {
+        let app = launch(); openThemes(app)
+        let adjust = app.buttons["globalThemeAdjust"]; reveal(adjust, app: app); adjust.tap()
+        XCTAssertTrue(app.navigationBars["调整搭配"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["界面配色、背景与图标"].waitForExistence(timeout: 5))
+        capture(app, "竹影-调整搭配-主题卡片")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        app.buttons["globalThemeCurrentMenu"].tap(); app.buttons["globalThemeExport"].tap()
+        XCTAssertTrue(app.navigationBars["打包分享"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["globalThemeExportName"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["globalThemeGenerate"].exists)
+        capture(app, "竹影-打包分享-主题卡片")
+        app.navigationBars["打包分享"].buttons["完成"].tap()
+
+        app.buttons["globalThemeTools"].tap(); app.buttons["globalThemeCreate"].tap()
+        XCTAssertTrue(app.navigationBars["制作主题"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["globalThemeEditorSave"].exists)
+        capture(app, "竹影-制作主题-主题卡片")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        let theme = app.buttons["globalTheme-zhuying.builtin.green"]; reveal(theme, app: app); theme.tap()
+        let multi = app.buttons["globalThemeScope-multi"]; reveal(multi, app: app); multi.tap()
+        XCTAssertTrue(app.navigationBars["选择要取用的内容"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.switches["globalThemeMulti-colors"].waitForExistence(timeout: 5))
+        capture(app, "竹影-多选取用-主题卡片")
+    }
     @MainActor func testRealInkMountainLightAndDarkPackagesImportApplyAndRenderInExistingShelf() {
         let app = launch(inkMountain: true); openThemes(app)
         for mode in ["浅色", "深色"] {
@@ -298,7 +326,7 @@ final class GlobalThemeFlowTests: XCTestCase {
             if guide.waitForExistence(timeout: 2) { guide.tap() }
             XCTAssertTrue(app.staticTexts["chapterTitle"].waitForExistence(timeout: 8))
             capture(app, "竹影-孤舟-\(mode)-实际阅读")
-            app.buttons["返回书架"].tap()
+            app.buttons["readerClose"].tap()
             app.tabBars.buttons["我的"].tap()
             XCTAssertTrue(app.navigationBars["主题管理"].waitForExistence(timeout: 5))
         }

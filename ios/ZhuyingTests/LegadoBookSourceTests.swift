@@ -10,8 +10,12 @@ private actor LegadoFixtureTransport: HTTPTransport {
     let fragments: Bool
     let searchNextLink: Bool
     let redirectedChapter: Bool
-    init(json: Bool = false, nextChapterLink: Bool = false, fragments: Bool = false, searchNextLink: Bool = false, redirectedChapter: Bool = false) {
-        self.json = json; self.nextChapterLink = nextChapterLink; self.fragments = fragments; self.searchNextLink = searchNextLink; self.redirectedChapter = redirectedChapter
+    let restrictedCatalog: Bool
+    let annotatedChapter: Bool
+    init(json: Bool = false, nextChapterLink: Bool = false, fragments: Bool = false, searchNextLink: Bool = false, redirectedChapter: Bool = false,
+         restrictedCatalog: Bool = false, annotatedChapter: Bool = false) {
+        self.json = json; self.nextChapterLink = nextChapterLink; self.fragments = fragments; self.searchNextLink = searchNextLink
+        self.redirectedChapter = redirectedChapter; self.restrictedCatalog = restrictedCatalog; self.annotatedChapter = annotatedChapter
     }
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         requests.append(request)
@@ -23,7 +27,12 @@ private actor LegadoFixtureTransport: HTTPTransport {
             switch path {
             case "/search": body = #"{"books":[{"name":"原稿","author":"原创作者","url":"/book/1"}]}"#
             case "/book/1": body = #"{"name":"竹影原稿","author":"原创作者","intro":"原创简介","toc":"/toc/1"}"#
-            case "/toc/1": body = #"{"chapters":[{"name":"第一章 信","url":"/chapter/one"}]}"#
+            case "/toc/1":
+                if restrictedCatalog {
+                    body = #"{"chapters":[{"name":"第一卷","isVolume":true},{"name":"免费章节","url":"/chapter/one","isVip":false,"isPay":false},{"name":"单章付费","url":"/chapter/two","isVip":false,"isPay":true},{"name":"会员章节","url":"/chapter/three","isVip":true,"isPay":false}]}"#
+                } else {
+                    body = #"{"chapters":[{"name":"第一章 信","url":"/chapter/one"}]}"#
+                }
             case "/chapter/one": body = #"{"endpoint":"https://fixture.test/prose"}"#
             case "/prose": body = "这段文字通过同步 java.get 的真实 QuickJS 桥读取。"
             default: throw ContentFailure.invalidResponse
@@ -44,7 +53,8 @@ private actor LegadoFixtureTransport: HTTPTransport {
                     body = "<ul><li><a href='/chapter/one'>第一章 信</a></li></ul><a class='next' href='?page=2'>下一页</a>"
                 }
             case "/chapter/one":
-                if url.query == "part=2" { body = "<article id='content'><p>接续段落。</p><p>这封信来自山谷。</p></article><a class='next' href='\(nextChapterLink ? "/chapter/two" : "?part=2")'>下一页</a>" }
+                if annotatedChapter { body = "<article id='content'><p>午后，竹影落在信笺上。<comment ident='https://fixture.test/paragraph?para=0' count='7'/></p><p>山谷风声。</p><note text='原创神评文字' ident='https://fixture.test/paragraph?para=1'/></article>" }
+                else if url.query == "part=2" { body = "<article id='content'><p>接续段落。</p><p>这封信来自山谷。</p></article><a class='next' href='\(nextChapterLink ? "/chapter/two" : "?part=2")'>下一页</a>" }
                 else { body = "<article id='content'><p>午后，竹影落在信笺上。</p><p>接续段落。</p></article><a class='next' href='?part=2'>下一页</a>" }
             case "/chapter/two": body = "<article id='content'><p>山路上又传来新的脚步声。</p></article>"
             default: throw ContentFailure.invalidResponse
@@ -136,6 +146,40 @@ final class LegadoBookSourceTests: XCTestCase {
             let wrapped = LegadoRuleExecutionError.unwrapped(error)
             XCTAssertFalse(wrapped is LegadoCompatibilityError)
         }
+    }
+    func testCatalogEvaluatesVipAndPayIndependentlyAndKeepsVolumesNonReadable() async throws {
+        var configured = try source(json: true)
+        var package = try XCTUnwrap(JSONSerialization.jsonObject(with: try XCTUnwrap(configured.configuration)) as? [String: Any])
+        var rules = try XCTUnwrap(package["ruleToc"] as? [String: String])
+        rules["isVolume"] = "$.isVolume"
+        rules["isVip"] = "$.isVip"
+        rules["isPay"] = "$.isPay"
+        package["ruleToc"] = rules
+        configured.configuration = try JSONSerialization.data(withJSONObject: package)
+        let adapter = try LegadoBookSource(source: configured, transport: LegadoFixtureTransport(json: true, restrictedCatalog: true))
+        let search = try await adapter.search(query: "目录", page: 1)
+        let book = try await adapter.details(for: XCTUnwrap(search.books.first))
+        let chapters = try await adapter.chapters(for: book)
+        XCTAssertEqual(chapters.map(\.title), ["第一卷", "免费章节", "单章付费", "会员章节"])
+        XCTAssertEqual(chapters.map(\.access), [.volume, .readable, .restricted, .restricted])
+        do {
+            _ = try await adapter.document(for: chapters[2], book: book)
+            XCTFail("A chapter with isVip=false and isPay=true must remain restricted")
+        } catch { XCTAssertEqual(error as? ContentFailure, .restricted) }
+    }
+    func testContentReplaceRegexRunsBeforeAnnotationParsingAndKeepsComments() async throws {
+        let source = try source(replaceRegex: "##午后## <strong>清晨</strong>")
+        let adapter = try LegadoBookSource(source: source, transport: LegadoFixtureTransport(annotatedChapter: true))
+        let search = try await adapter.search(query: "注释", page: 1)
+        let book = try await adapter.details(for: XCTUnwrap(search.books.first))
+        let chapters = try await adapter.chapters(for: book)
+        let document = try await adapter.document(for: XCTUnwrap(chapters.first), book: book)
+        XCTAssertEqual(document.paragraphs.map(\.text), ["清晨，竹影落在信笺上。", "山谷风声。"])
+        XCTAssertFalse(document.paragraphs.map(\.text).contains { $0.contains("<strong>") })
+        let first = try XCTUnwrap(document.paragraphs.first)
+        XCTAssertEqual(document.sourceComments?[first.id]?.count, 7)
+        let second = try XCTUnwrap(document.paragraphs.last)
+        XCTAssertEqual(document.sourceComments?[second.id]?.hotComment?.text, "原创神评文字")
     }
     private func source(json: Bool = false, id: String = "original-legado", searchURL: String? = nil, replaceRegex: String? = nil) throws -> DemoSource {
         var row: [String: Any] = [

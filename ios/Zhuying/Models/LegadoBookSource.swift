@@ -553,7 +553,9 @@ private final class LegadoSourceWorker {
                 let ref = isVolume && address.isEmpty ? nil : try LegadoReference.parse(url(address, baseURL: response.url), baseURL: response.url)
                 let chapterURL = try ref.map { try shared.referenceKey($0, role: "chapter", sourceID: definition.sourceURL) } ?? "legado-volume:" + StableContentID.make(book.id, title)
                 guard seen.insert(chapterURL).inserted else { continue }
-                let restricted = yes(try field(definition.toc["isVip"] ?? definition.toc["isPay"], in: row, baseURL: response.url, structured: true, location: definition.toc["isVip"] != nil ? .tocIsVIP : .tocIsPay))
+                let vip = try field(definition.toc["isVip"], in: row, baseURL: response.url, structured: true, location: .tocIsVIP)
+                let paid = try field(definition.toc["isPay"], in: row, baseURL: response.url, structured: true, location: .tocIsPay)
+                let restricted = yes(vip) || yes(paid)
                 let chapter = ChapterRecord(id: StableContentID.make(book.id, chapterURL), bookID: book.id, nativeChapterID: chapterURL, title: title, order: chapters.count,
                                             access: isVolume ? .volume : restricted ? .restricted : .readable)
                 try initialBudget.add(chapter); chapters.append(chapter); if let ref { chapterReferences.append(ref) }

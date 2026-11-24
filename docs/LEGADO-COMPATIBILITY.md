@@ -58,7 +58,7 @@ WebKit 数据存储同样包含来源、账号、书库配置和主机范围。�
 - 不运行 Android 界面、任意 Java／Rhino 对象或反射。`Packages.*` 仅限已实现的 Android Base64 对象；`JavaImporter` 的任意构造参数、其他 Java 类和硬件接口不支持。
 - HTTP 支持系统网络和 HTTP CONNECT 代理；指定 IP／DNS 仅支持 HTTPS。不支持任意跨主机重定向、音频／漫画书源或无限后台运行。多主机允许列表不等于允许自动跨主机复制凭据。
 - 原生登录按钮和受限网页交互已接入；网页内部的同步 Android 宿主桥尚未实现。依赖它的内嵌设置页、验证流程可能明确报未支持。
-- `ruleContent.replaceRegex` 在正文提取后独立执行，支持规则内已实现的正则替换、模板、变量与脚本子集；失败时明确报错并保留原正文和阅读位置。依赖 `webJs`、`sourceRegex`、`payAction` 等高级字段时，对应步骤仍明确报未支持；`ruleToc.isVolume`、`isVip`、`isPay` 与分页以外的正文翻页语义不猜测实现。
+- `ruleContent.replaceRegex` 在正文提取后独立执行，支持规则内已实现的正则替换、模板、变量与脚本子集；失败时明确报错并保留原正文和阅读位置。`ruleToc.isVolume` 将规则匹配项保留为不可读卷条目；`isVip` 与 `isPay` 分别执行并共同判定章节受限，缺省时沿用原可读行为。依赖 `webJs`、`sourceRegex`、`payAction` 等高级字段时，对应步骤仍明确报未支持；分页以外的正文翻页语义不猜测实现。
 - 不等同于完整 jsoup、Java 正则、XPath／JSONPath 或 Rhino 对象语义；少见复杂模板仍可能明确解析失败。Promise 和任意动态模块不作为同步宿主能力提供。
 - 真实站点、账号权限、接口版本及线路可达性需要单独验收。端侧规则执行通过不能推导出参考 Android APK 行为完全一致。
 

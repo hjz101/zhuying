@@ -29,6 +29,44 @@ final class ArchiveAndMediaTests: XCTestCase {
         let cancelled = Task.detached { semaphore.wait(); return try BoundedArchive.read(bytes) }; cancelled.cancel(); semaphore.signal()
         do { _ = try await cancelled.value; XCTFail("Cancellation") } catch is CancellationError {}
     }
+    @MainActor func testArchiveImportCancellationSkipsPersistenceAfterPreparation() async throws {
+        let prepared = try BookImporter.prepare(data:Data("取消后不应入库".utf8),name:"取消.txt")
+        let started = expectation(description:"Archive preparation started")
+        let cancelled = expectation(description:"Archive preparation received cancellation")
+        let release = DispatchSemaphore(value:0)
+        var persistenceCount = 0
+        let task = Task {
+            try await ProductionArchiveImport.prepareAndPersist(
+                prepare: {
+                    started.fulfill()
+                    release.wait()
+                    if Task.isCancelled { cancelled.fulfill() }
+                    return prepared
+                },
+                persist: { _ in
+                    persistenceCount += 1
+                    return true
+                }
+            )
+        }
+        await fulfillment(of:[started],timeout:2)
+        task.cancel()
+        release.signal()
+        do { _ = try await task.value; XCTFail("Cancelled archive import must not persist") } catch is CancellationError {}
+        XCTAssertEqual(persistenceCount,0)
+        await fulfillment(of:[cancelled],timeout:2)
+    }
+    @MainActor func testArchiveImportPersistsPreparedBookAndResources() async throws {
+        let prepared = try MediaBookImporter.comic(BoundedArchive.read(fixture("original-comic.cbz")),name:"漫画.cbz")
+        var persisted: PreparedBookImport?
+        let imported = try await ProductionArchiveImport.prepareAndPersist(
+            prepare: { prepared },
+            persist: { value in persisted = value; return false }
+        )
+        XCTAssertFalse(imported)
+        XCTAssertEqual(persisted?.book.id,prepared.book.id)
+        XCTAssertEqual(persisted?.resources,prepared.resources)
+    }
     func testUpstreamCompressedRAR5AndEncryptedRARHaveSeparateDeclaredOutcomes() throws {
         let members = try BoundedArchive.read(fixture("upstream-rar5-compressed.rar"))
         XCTAssertEqual(members.count,1); XCTAssertEqual(members.first?.path,"test.bin"); XCTAssertEqual(members.first?.data.count,1200)

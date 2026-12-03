@@ -1,6 +1,22 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+@MainActor
+enum ProductionArchiveImport {
+    static func prepareAndPersist(
+        prepare: @escaping @Sendable () throws -> PreparedBookImport,
+        persist: @escaping @MainActor @Sendable (PreparedBookImport) async throws -> Bool
+    ) async throws -> Bool {
+        let worker = Task.detached { try prepare() }
+        let prepared = try await withTaskCancellationHandler(
+            operation: { try await worker.value },
+            onCancel: { worker.cancel() }
+        )
+        try Task.checkCancellation()
+        return try await persist(prepared)
+    }
+}
+
 struct ProductionArchiveView: View {
     @Environment(\.themeAppearance) private var appAppearance
     var comicOnly = false
@@ -78,8 +94,17 @@ struct ProductionArchiveView: View {
             for item in items {
                 do {
                     try Task.checkCancellation()
-                    let prepared = try await Task.detached { try mode && item.format == "pdf" ? MediaBookImporter.originalPDF(item.data,name:(item.path as NSString).lastPathComponent) : BookImporter.prepare(data:item.data,name:(item.path as NSString).lastPathComponent) }.value
-                    if try await library.importBookDurably(prepared.book,resources:prepared.resources) { added += 1 } else { duplicates += 1 }
+                    let imported = try await ProductionArchiveImport.prepareAndPersist(
+                        prepare: {
+                            try mode && item.format == "pdf"
+                                ? MediaBookImporter.originalPDF(item.data,name:(item.path as NSString).lastPathComponent)
+                                : BookImporter.prepare(data:item.data,name:(item.path as NSString).lastPathComponent)
+                        },
+                        persist: { prepared in
+                            try await library.importBookDurably(prepared.book,resources:prepared.resources)
+                        }
+                    )
+                    if imported { added += 1 } else { duplicates += 1 }
                     selection.remove(item.id)
                 } catch is CancellationError { break }
                 catch { errors.append("\(item.path)：\(error.localizedDescription)") }

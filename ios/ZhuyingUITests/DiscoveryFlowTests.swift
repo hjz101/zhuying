@@ -9,6 +9,68 @@ final class DiscoveryFlowTests: XCTestCase {
         for _ in 0..<8 { if element.isHittable { return }; app.swipeUp() }
         XCTAssertTrue(element.isHittable)
     }
+    @MainActor func testFolioSourceRichModeBrowsesSourceBooksAndPreservesManagementAndTextStyles() {
+        let app = launch()
+        app.folioNavigation.buttons["书源"].tap()
+        XCTAssertTrue(app.buttons["sourceManage"].waitForExistence(timeout: 5))
+        let rich = app.buttons["folio-workspace-richDiscovery"]
+        XCTAssertTrue(rich.waitForExistence(timeout: 5), "The source workspace must expose source-rich browsing")
+        rich.tap()
+        XCTAssertTrue(app.buttons["discoverySourcePicker"].waitForExistence(timeout: 8))
+        XCTAssertFalse(app.buttons["folio-rich-highlight"].exists)
+        let rank = app.buttons["discovery-category-排行榜"]
+        XCTAssertTrue(rank.waitForExistence(timeout: 10)); rank.tap()
+        let book = app.buttons["discovery-book-remote-ui-fixture-1"]
+        XCTAssertTrue(book.waitForExistence(timeout: 10))
+        captureDiscovery(app, name: "竹影-书源-丰富模式")
+        reveal(book, app: app); book.tap()
+        XCTAssertTrue(app.buttons["detailRead"].waitForExistence(timeout: 8))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(app.buttons["discoverySourcePicker"].waitForExistence(timeout: 5))
+        app.folioNavigation.buttons["设置"].tap()
+        app.folioNavigation.buttons["书源"].tap()
+        XCTAssertTrue(app.buttons["discoverySourcePicker"].waitForExistence(timeout: 5))
+        app.buttons["folio-workspace-sources"].tap()
+        XCTAssertTrue(app.buttons["sourceManage"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["sourceAdd"].exists)
+        XCTAssertTrue(app.buttons["sourceMore"].exists)
+        app.folioNavigation.buttons["设置"].tap()
+        let styles = app.buttons["profileTextStyles"]
+        reveal(styles, app: app); styles.tap()
+        XCTAssertTrue(app.buttons["folio-rich-highlight"].waitForExistence(timeout: 5))
+        app.buttons["folio-rich-highlight"].tap()
+        XCTAssertTrue(app.buttons["addReadingRule"].waitForExistence(timeout: 5))
+    }
+    @MainActor func testFolioRichModeDoesNotChangeStandaloneDiscoveryMode() {
+        let app = launch()
+        // Discovery remembers the user's choice across launches. Establish
+        // the preference through its real menu before testing isolation.
+        app.openFolioUtility("discover")
+        app.buttons["discoveryMode"].tap()
+        app.buttons["discoverySimpleMode"].tap()
+        XCTAssertTrue(app.buttons["discoverMultiSearch"].waitForExistence(timeout: 5))
+        app.folioNavigation.buttons["书源"].tap()
+        let rich = app.buttons["folio-workspace-richDiscovery"]
+        XCTAssertTrue(rich.waitForExistence(timeout: 5)); rich.tap()
+        XCTAssertTrue(app.buttons["discoverySourcePicker"].waitForExistence(timeout: 8))
+        app.openFolioUtility("discover")
+        XCTAssertTrue(app.buttons["discoverMultiSearch"].waitForExistence(timeout: 5))
+        app.buttons["discoveryMode"].tap()
+        app.buttons["discoveryRichMode"].tap()
+        XCTAssertTrue(app.buttons["discoverySourcePicker"].waitForExistence(timeout: 8))
+    }
+    @MainActor func testFolioRichModeWithNoSourcesOffersManagementWithoutInventingBooks() {
+        continueAfterFailure = false
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production"]; app.launch()
+        app.folioNavigation.buttons["书源"].tap()
+        let rich = app.buttons["folio-workspace-richDiscovery"]
+        XCTAssertTrue(rich.waitForExistence(timeout: 5)); rich.tap()
+        XCTAssertTrue(app.staticTexts["先添加书源"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["discovery-book-remote-ui-fixture-1"].exists)
+        app.buttons["folio-workspace-sources"].tap()
+        XCTAssertTrue(app.buttons["sourceManage"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["sourceAdd"].isHittable)
+    }
     @MainActor func testPreciseSearchToggleFiltersIrrelevantBooksAndDetailHasRefresh() {
         let app = launch(); app.openFolioUtility("search")
         let field = app.searchFields.firstMatch; XCTAssertTrue(field.waitForExistence(timeout: 5)); field.tap(); field.typeText("精准测试\n")
@@ -61,15 +123,8 @@ private extension DiscoveryFlowTests {
         app.launchArguments = ["--ui-testing", "--production", "--online-fixtures", "--discovery-fixtures", "--discovery-filter-fixtures"]
         if largeText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch(); app.openFolioShelf()
-        app.folioNavigation.buttons["设置"].tap()
-        app.buttons["profileSettings"].tap()
-        let settings = app.buttons["interfaceSettings"]; reveal(settings, app: app); settings.tap()
-        let sourceSwitch = app.switches["nav-toggle-sources"]; reveal(sourceSwitch, app: app)
-        sourceSwitch.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
         let sources = app.folioNavigation.buttons["书源"]; XCTAssertTrue(sources.waitForExistence(timeout: 5)); sources.tap()
-        app.buttons["sourceMore"].tap(); app.buttons["sourcesDiscover"].tap()
-        let mode = app.buttons["discoveryMode"]; XCTAssertTrue(mode.waitForExistence(timeout: 5)); mode.tap()
-        app.buttons["discoveryRichMode"].tap()
+        app.buttons["folio-workspace-richDiscovery"].tap()
         XCTAssertTrue(app.buttons["discoverySourcePicker"].waitForExistence(timeout: 8), app.debugDescription)
         return app
     }

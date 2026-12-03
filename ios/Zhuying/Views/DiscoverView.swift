@@ -5,6 +5,9 @@ struct DiscoverView: View {
     @EnvironmentObject private var store: LibraryStore
     @StateObject private var online = OnlineSearchStore()
     var searchEntry = false
+    // The source workspace always browses one source, independently of the
+    // mode saved for the standalone discovery page.
+    var embeddedRichMode = false
     @State private var query = ""
     @State private var discoveryFeedback: String?
     @State private var category = "全部"
@@ -12,7 +15,7 @@ struct DiscoverView: View {
     @AppStorage("zhuying.discovery.richMode") private var richMode = false
     @AppStorage("zhuying.search.exactMatch") private var exactMatch = false
     @AppStorage("zhuying.discovery.sourceID") private var selectedSourceID = ""
-    private var isRich: Bool { richMode && !searchEntry }
+    private var isRich: Bool { (embeddedRichMode || richMode) && !searchEntry }
     private var selectedSource: DemoSource? { store.sources.first { $0.id == selectedSourceID && $0.enabled } ?? store.sources.first { $0.enabled } }
     private var searchSourceIDs: Set<String>? { isRich ? selectedSource.map { Set([$0.id]) } : nil }
     private var categories: [String] {
@@ -72,12 +75,12 @@ struct DiscoverView: View {
             }.padding(.horizontal, 22).padding(.top, 19).padding(.bottom, 25)
         }
         .appPageStyle()
-        .navigationTitle(searchEntry ? "搜索" : "发现")
+        .navigationTitle(searchEntry ? "搜索" : embeddedRichMode ? "书源" : "发现")
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $query, isPresented: $searchPresented, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索书名或作者")
         .onAppear { if searchEntry { searchPresented = true }; if !store.isDemo && !query.isEmpty { runSearch() } }
         .onChange(of: query) { _, _ in runSearch() }
-        .toolbar { if !searchEntry { ToolbarItem(placement: .topBarTrailing) { modeMenu } } }
+        .toolbar { if !searchEntry && !embeddedRichMode { ToolbarItem(placement: .topBarTrailing) { modeMenu } } }
         .onChange(of: exactMatch) { _, _ in runSearch() }
         .onChange(of: richMode) { _, _ in runSearch() }
         .onChange(of: selectedSourceID) { _, _ in category = "全部"; runSearch() }

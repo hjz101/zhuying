@@ -61,6 +61,7 @@ struct FolioRichTextWorkspace: View {
                     .font(.system(size: 11)).foregroundStyle(appearance.palette.muted).lineSpacing(5)
             }.padding(.horizontal, 22).padding(.top, 12).padding(.bottom, 24)
         }.accessibilityIdentifier("folioRichTextWorkspace")
+            .appPageStyle().navigationTitle("正文与样式").navigationBarTitleDisplayMode(.inline)
     }
     private func detail(_ id: String) -> String {
         switch id {

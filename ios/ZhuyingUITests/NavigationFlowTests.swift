@@ -97,15 +97,18 @@ final class NavigationFlowTests: XCTestCase {
         navigation.buttons["书源"].tap()
         XCTAssertTrue(app.buttons["sourceManage"].waitForExistence(timeout: 5))
         capture(app, "竹影-掀页-书源")
-        app.buttons["folio-workspace-richText"].tap()
-        XCTAssertTrue(app.buttons["folio-rich-highlight"].waitForExistence(timeout: 5))
-        capture(app, "竹影-掀页-富文本")
-        app.buttons["folio-rich-highlight"].tap()
-        XCTAssertTrue(app.buttons["addReadingRule"].waitForExistence(timeout: 5))
+        app.buttons["folio-workspace-richDiscovery"].tap()
+        XCTAssertTrue(app.buttons["discoverySourcePicker"].waitForExistence(timeout: 5))
+        capture(app, "竹影-掀页-书源丰富模式")
         navigation.buttons["设置"].tap()
         XCTAssertTrue(app.buttons["profileReadingSettings"].waitForExistence(timeout: 5))
         reveal(app.buttons["allTools"], in: app)
         capture(app, "竹影-掀页-设置")
+        let styles = app.buttons["profileTextStyles"]
+        reveal(styles, in: app); styles.tap()
+        XCTAssertTrue(app.buttons["folio-rich-highlight"].waitForExistence(timeout: 5))
+        app.buttons["folio-rich-highlight"].tap()
+        XCTAssertTrue(app.buttons["addReadingRule"].waitForExistence(timeout: 5))
     }
     @MainActor func testCoverSelectionAndLiftReadTheChosenBookWithoutChangingFavorites() {
         let app = launch()
@@ -132,7 +135,7 @@ final class NavigationFlowTests: XCTestCase {
         app.buttons["folioEmptySearch"].tap()
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
     }
-    @MainActor func testVisitedPagesKeepSearchQueryStatisticsAndRichTextWorkspace() {
+    @MainActor func testVisitedPagesKeepSearchQueryStatisticsAndRichSourceWorkspace() {
         let app = launch()
         app.openFolioUtility("footprints")
         app.segmentedControls["activityPeriod"].buttons["周"].tap()
@@ -143,10 +146,10 @@ final class NavigationFlowTests: XCTestCase {
         app.openFolioUtility("footprints")
         XCTAssertTrue(app.segmentedControls["activityPeriod"].buttons["周"].isSelected)
         app.folioNavigation.buttons["书源"].tap()
-        app.buttons["folio-workspace-richText"].tap()
+        app.buttons["folio-workspace-richDiscovery"].tap()
         app.folioNavigation.buttons["设置"].tap()
         app.folioNavigation.buttons["书源"].tap()
-        XCTAssertTrue(app.buttons["folio-rich-highlight"].exists)
+        XCTAssertTrue(app.buttons["discoverySourcePicker"].exists)
         app.openFolioUtility("search")
         XCTAssertEqual(search.value as? String, "星")
         XCTAssertTrue(app.buttons["result-stars"].exists)
@@ -219,13 +222,15 @@ final class NavigationFlowTests: XCTestCase {
     }
     @MainActor func testScrolledWorkspaceAndSettingsKeepLastActionsAboveGlassNavigation() {
         let app = launch()
-        app.folioNavigation.buttons["书源"].tap()
-        app.buttons["folio-workspace-richText"].tap()
+        app.folioNavigation.buttons["设置"].tap()
+        let styles = app.buttons["profileTextStyles"]
+        reveal(styles, in: app); styles.tap()
         for _ in 0..<4 { app.swipeUp() }
         let purify = app.buttons["folio-rich-purify"]
         XCTAssertTrue(purify.isHittable)
         XCTAssertLessThanOrEqual(purify.frame.maxY, app.folioNavigation.frame.minY)
-        capture(app, "竹影-掀页-富文本底部边界")
+        capture(app, "竹影-正文与样式-底部边界")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.folioNavigation.buttons["设置"].tap()
         for _ in 0..<4 { app.swipeUp() }
         let history = app.buttons["readingHistory"]

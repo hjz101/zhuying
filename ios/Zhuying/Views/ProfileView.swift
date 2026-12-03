@@ -15,6 +15,9 @@ struct ProfileView: View {
                     Button { showReadingSettings = true } label: {
                         FolioSettingRow(title: "排版与翻页", detail: library.settings.mode.title)
                     }.accessibilityLabel("阅读偏好").accessibilityIdentifier("profileReadingSettings")
+                    NavigationLink { FolioRichTextWorkspace() } label: {
+                        FolioSettingRow(title: "正文与样式", detail: "正文 · 标题 · 字体")
+                    }.accessibilityIdentifier("profileTextStyles")
                     NavigationLink { FeatureDemoView(feature: FeatureCatalog.feature("backgroundAudio")) } label: {
                         FolioSettingRow(title: "听书与声音", detail: "朗读与服务")
                     }.accessibilityIdentifier("folioNarration")

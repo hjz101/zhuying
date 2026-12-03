@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 struct SourceManagementView: View {
     @Environment(\.themeAppearance) private var appAppearance
     var title = "书源"
-    var includesRichText = false
+    var includesRichDiscovery = false
     @EnvironmentObject private var demo: FeatureDemoStore
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var account: ShushanAccountStore
@@ -20,7 +20,7 @@ struct SourceManagementView: View {
     @State private var pendingRemoval = Set<String>()
     @State private var showNewGroup = false
     @State private var newGroup = ""
-    @State private var richText = false
+    @State private var richDiscovery = false
 
     private var sources: [DemoSource] { demo.filteredSources(kind: kind, group: group, status: status, sort: sort, query: query) }
     private var visibleIDs: Set<String> { Set(sources.map(\.id)) }
@@ -29,15 +29,15 @@ struct SourceManagementView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if includesRichText {
+            if includesRichDiscovery {
                 HStack(spacing: 6) {
-                    workspaceButton("书源", rich: false)
-                    workspaceButton("富文本", rich: true)
+                    workspaceButton("书源管理", rich: false)
+                    workspaceButton("丰富模式", rich: true)
                     Spacer(minLength: 8)
                     Text("03 / 04").font(.system(size: 10, design: .monospaced)).foregroundStyle(appAppearance.palette.muted)
                 }.padding(.horizontal, 20).padding(.vertical, 10)
             }
-            if includesRichText && richText { FolioRichTextWorkspace() }
+            if includesRichDiscovery && richDiscovery { DiscoverView(embeddedRichMode: true) }
             else {
                 controls
                 List {
@@ -47,12 +47,12 @@ struct SourceManagementView: View {
                 }.listStyle(.plain).scrollContentBackground(.hidden)
             }
         }.background(ThemeSurface())
-            .navigationTitle(includesRichText && richText ? "富文本" : title).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .sourceFloatingFeedback(quickActions.message, identifier: "sourceRefreshMessage")
             .onDisappear { quickActions.cancel() }
-            .modifier(SourceWorkspaceSearch(query: $query, enabled: !richText))
-            .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { if !richText { toolbarActions } } }
-            .safeAreaInset(edge: .bottom, spacing: 0) { if managing && !richText { batchActions } }
+            .modifier(SourceWorkspaceSearch(query: $query, enabled: !richDiscovery))
+            .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { if !richDiscovery { toolbarActions } } }
+            .safeAreaInset(edge: .bottom, spacing: 0) { if managing && !richDiscovery { batchActions } }
             .navigationDestination(item: $route) { item in FeatureDemoView(feature: FeatureCatalog.feature(item.featureID), scope: item.sourceID) }
             .onChange(of: kind) { _, _ in selection.removeAll() }
             .onChange(of: group) { _, _ in selection.removeAll() }
@@ -75,13 +75,13 @@ struct SourceManagementView: View {
     }
 
     private func workspaceButton(_ title: String, rich: Bool) -> some View {
-        Button { richText = rich } label: {
-            Text(title).font(.system(size: 14, weight: richText == rich ? .semibold : .regular))
+        Button { richDiscovery = rich } label: {
+            Text(title).font(.system(size: 14, weight: richDiscovery == rich ? .semibold : .regular))
                 .padding(.horizontal, 22).frame(minHeight: 44)
                 .foregroundStyle(appAppearance.palette.green)
-                .background(richText == rich ? appAppearance.palette.soft : .clear, in: Capsule())
-        }.buttonStyle(.plain).accessibilityAddTraits(richText == rich ? .isSelected : [])
-            .accessibilityIdentifier(rich ? "folio-workspace-richText" : "folio-workspace-sources")
+                .background(richDiscovery == rich ? appAppearance.palette.soft : .clear, in: Capsule())
+        }.buttonStyle(.plain).accessibilityAddTraits(richDiscovery == rich ? .isSelected : [])
+            .accessibilityIdentifier(rich ? "folio-workspace-richDiscovery" : "folio-workspace-sources")
     }
 
     private var controls: some View {

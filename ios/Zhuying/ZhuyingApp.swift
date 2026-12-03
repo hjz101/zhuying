@@ -259,7 +259,7 @@ struct RootView: View {
             case .shelf: ShelfView(onDiscover: { selectedTab = .search }, folio: true)
             case .footprints: FootprintsView()
             case .discover: DiscoverView()
-            case .sources: SourceManagementView(includesRichText: true).appPageStyle()
+            case .sources: SourceManagementView(includesRichDiscovery: true).appPageStyle()
             case .tools: FeatureHubView()
             case .profile: ProfileView(onShelf: { selectedTab = .shelf })
             case .search: DiscoverView(searchEntry: true)

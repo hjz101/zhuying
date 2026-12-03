@@ -3,16 +3,22 @@ import XCTest
 final class ProductionStorageFlowTests: XCTestCase {
     @MainActor private func launch() -> XCUIApplication {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--legacy-library-fixtures"]; app.launch(); return app
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--legacy-library-fixtures"]; app.launch(); app.openFolioShelf(); return app
     }
     @MainActor private func reveal(_ element: XCUIElement, app: XCUIApplication) {
         for _ in 0..<10 { if element.isHittable { return }; app.swipeUp() }
         XCTAssertTrue(element.isHittable)
     }
     @MainActor private func openTool(_ id: String, title: String, app: XCUIApplication) {
-        app.tabBars.buttons["我的"].tap()
-        let tools = app.buttons["allTools"]; reveal(tools, app: app); tools.tap()
-        let search = app.searchFields.firstMatch; XCTAssertTrue(search.waitForExistence(timeout: 5)); search.tap(); search.typeText(title)
+        app.folioNavigation.buttons["设置"].tap()
+        if !app.navigationBars["全部工具"].exists {
+            let tools = app.buttons["allTools"]; reveal(tools, app: app); tools.tap()
+        }
+        let search = app.searchFields.firstMatch; XCTAssertTrue(search.waitForExistence(timeout: 5)); search.tap()
+        if let old = search.value as? String, old != "搜索模块或功能" {
+            search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        }
+        search.typeText(title)
         let route = app.buttons["feature-\(id)"]; XCTAssertTrue(route.waitForExistence(timeout: 5)); route.tap()
     }
     @MainActor func testBookmarkAddJumpRestartDeleteAndEmptyGroupPersistence() {
@@ -31,7 +37,7 @@ final class ProductionStorageFlowTests: XCTestCase {
         let group = app.textFields["shelfNewGroup"]; XCTAssertTrue(group.waitForExistence(timeout: 5)); group.tap(); group.typeText("空的分组")
         app.buttons["createShelfGroup"].tap()
         XCTAssertTrue(app.staticTexts["分组已保存。"].waitForExistence(timeout: 5))
-        app.terminate(); app.launchArguments = ["--ui-testing", "--production", "--preserve-ui-test-state"]; app.launch()
+        app.terminate(); app.launchArguments = ["--ui-testing", "--production", "--preserve-ui-test-state"]; app.launch(); app.openFolioShelf()
         XCTAssertTrue(app.buttons["shelf-feature-shelf"].waitForExistence(timeout: 10)); app.buttons["shelf-feature-shelf"].tap()
         app.buttons["shelfGroupPicker"].tap(); XCTAssertTrue(app.buttons["空的分组"].exists); app.buttons["空的分组"].tap()
         XCTAssertTrue(app.staticTexts["此分组还没有作品。"].exists)
@@ -55,7 +61,7 @@ final class ProductionStorageFlowTests: XCTestCase {
         let dismissed = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: actions); wait(for: [dismissed], timeout: 5)
         actions.tap(); app.buttons["永久删除"].tap(); app.buttons["删除作品、正文和阅读记录"].tap()
         XCTAssertTrue(app.staticTexts["还没有导入文件"].waitForExistence(timeout: 5))
-        app.terminate(); app.launchArguments = ["--ui-testing", "--production", "--preserve-ui-test-state"]; app.launch()
+        app.terminate(); app.launchArguments = ["--ui-testing", "--production", "--preserve-ui-test-state"]; app.launch(); app.openFolioShelf()
         XCTAssertTrue(app.staticTexts["这里还没有故事"].waitForExistence(timeout: 10)); XCTAssertFalse(app.buttons["continueReading"].exists)
     }
     @MainActor func testBackupAndCacheKeepOriginalEntriesAndAllowPickerCancellation() {

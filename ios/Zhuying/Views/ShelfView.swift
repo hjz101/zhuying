@@ -17,6 +17,7 @@ struct ShelfView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @ScaledMetric(relativeTo: .title) private var titleSize = 28
     let onDiscover: () -> Void
+    var folio = false
     @State private var category: ShelfCategory = .novel
     @State private var filter = 0
     @State private var removal: ShelfRemoval?
@@ -41,7 +42,7 @@ struct ShelfView: View {
                 VStack(alignment: .leading, spacing: 27) {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack {
-                            Text("YOUR LITTLE READING CORNER").font(.system(size: 8, weight: .medium)).tracking(1.6).foregroundStyle(appAppearance.palette.muted)
+                            Text(folio ? "竹影 · 藏书  /  02" : "YOUR LITTLE READING CORNER").font(.system(size: 10, weight: .medium)).tracking(1.6).foregroundStyle(appAppearance.palette.muted)
                             Spacer(minLength: 8)
                             Menu {
                                 ThemeButton("本地导入", systemImage: "folder.badge.plus") { showLocalImport = true }
@@ -53,7 +54,7 @@ struct ShelfView: View {
                             Button(action: onDiscover) {
                                 ThemeIcon(systemName: "magnifyingglass").font(.system(size: 18)).foregroundStyle(appAppearance.palette.green)
                                     .frame(width: 44, height: 44).background(appAppearance.palette.card, in: Circle())
-                            }.accessibilityLabel("搜索好书")
+                            }.accessibilityLabel("搜索好书").accessibilityIdentifier("shelfSearch")
                         }
                         if dynamicTypeSize.isAccessibilitySize {
                             VStack(alignment: .leading, spacing: 14) { shelfTitle; categoryPicker }
@@ -63,7 +64,7 @@ struct ShelfView: View {
                                 VStack(alignment: .leading, spacing: 14) { shelfTitle; categoryPicker }
                             }
                         }
-                        Text("生活很忙，记得给自己留一页时间。").font(.system(size: 11)).foregroundStyle(appAppearance.palette.muted)
+                        Text(folio ? "\(store.shelf.count) 本故事，安放在这里。" : "生活很忙，记得给自己留一页时间。").font(.system(size: 11)).foregroundStyle(appAppearance.palette.muted)
                     }
 
                     HStack(spacing: 17) {
@@ -73,7 +74,9 @@ struct ShelfView: View {
                     }
                     if !managing && category == .novel {
                         if store.shelfLayout != .spines {
-                            if let recent = store.recent { continueCard(recent) }
+                            if let recent = store.recent {
+                                if folio { compactContinue(recent) } else { continueCard(recent) }
+                            }
                             else { welcomeCard }
                         }
                         Button { showUpdates = true } label: {
@@ -155,13 +158,13 @@ struct ShelfView: View {
         }
         .appPageStyle(role: "shelf")
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
+            if !folio { ToolbarItem(placement: .topBarLeading) {
                 HStack(spacing: 7) {
                     ThemeIcon(systemName: "mountain.2").font(.system(size: 13)).foregroundStyle(appAppearance.palette.onPrimary).frame(width: 25, height: 26).background(appAppearance.palette.primary, in: .rect(cornerRadius: 7))
                     Text("竹影").font(.system(size: 16, weight: .medium, design: .serif)).tracking(3).foregroundStyle(appAppearance.palette.green)
                 }.fixedSize().accessibilityElement(children: .combine)
             }
-            ToolbarItem(placement: .topBarTrailing) { Text("在字里行间，遇见山海").font(.system(size: 9)).foregroundStyle(appAppearance.palette.muted) }
+            ToolbarItem(placement: .topBarTrailing) { Text("在字里行间，遇见山海").font(.system(size: 9)).foregroundStyle(appAppearance.palette.muted) } }
         }
         .confirmationDialog("移出选中的 \(selection.count) 本书？", isPresented: $confirmRemoval, titleVisibility: .visible) {
             Button("移出收藏，保留阅读进度", role: .destructive) {
@@ -178,6 +181,20 @@ struct ShelfView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(for: Book.self) { BookDetailView(book: $0) }
+    }
+
+    private func compactContinue(_ book: Book) -> some View {
+        Button { store.read(book) } label: {
+            HStack(spacing: 10) {
+                ThemeIcon(systemName: "bookmark").font(.system(size: 13))
+                Text(book.title).font(.system(size: 12)).lineLimit(1)
+                Spacer(minLength: 4)
+                Text("\(store.percent(book))%").font(.system(size: 10)).foregroundStyle(appAppearance.palette.muted)
+                Text("继续").font(.system(size: 12, weight: .medium))
+                ThemeIcon(systemName: "arrow.up.right").font(.system(size: 10))
+            }.foregroundStyle(appAppearance.palette.green).frame(minHeight: 44).contentShape(Rectangle())
+                .overlay(alignment: .bottom) { Rectangle().fill(appAppearance.palette.line).frame(height: 0.5) }
+        }.buttonStyle(.plain).accessibilityIdentifier("continueReading").accessibilityLabel("继续阅读\(book.title)")
     }
 
     private var shelfTitle: some View {

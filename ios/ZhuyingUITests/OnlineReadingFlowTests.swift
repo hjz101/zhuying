@@ -3,9 +3,9 @@ import XCTest
 final class OnlineReadingFlowTests: XCTestCase {
     @MainActor func testTwoFixtureBooksSearchDetailsThreeChaptersAndOfflineRestartWithoutFavorite() {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--online-fixtures"]; app.launch()
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--online-fixtures"]; app.launch(); app.openFolioShelf()
         for index in 1...2 {
-            if index == 1 { app.tabBars.buttons["搜索"].tap() }
+            if index == 1 { app.openFolioUtility("search") }
             let search = app.searchFields.firstMatch
             XCTAssertTrue(search.waitForExistence(timeout: 5)); search.tap()
             if index == 1 { search.typeText("原生联调") }
@@ -37,8 +37,8 @@ final class OnlineReadingFlowTests: XCTestCase {
             app.buttons["readerClose"].tap()
             app.navigationBars.buttons.element(boundBy: 0).tap()
         }
-        app.terminate(); app.launchArguments = ["--ui-testing", "--production", "--preserve-ui-test-state"]; app.launch()
-        app.tabBars.buttons["我的"].tap()
+        app.terminate(); app.launchArguments = ["--ui-testing", "--production", "--preserve-ui-test-state"]; app.launch(); app.openFolioShelf()
+        app.openReadingSpace()
         XCTAssertTrue(app.buttons["profileContinueReading"].waitForExistence(timeout: 10)); app.buttons["profileContinueReading"].tap()
         let restored = expectation(for: NSPredicate(format: "value CONTAINS %@", "作品2的第3章"), evaluatedWith: app.textViews["continuousText"])
         wait(for: [restored], timeout: 10)
@@ -50,8 +50,8 @@ final class OnlineReadingFlowTests: XCTestCase {
 extension OnlineReadingFlowTests {
     @MainActor func testReaderRefreshAndBothCacheActionsKeepCurrentChapterReadable() {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--online-fixtures"]; app.launch()
-        app.tabBars.buttons["搜索"].tap()
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--online-fixtures"]; app.launch(); app.openFolioShelf()
+        app.openFolioUtility("search")
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5)); search.tap(); search.typeText("原生联调")
         let result = app.buttons["online-result-remote-ui-fixture-1"]
@@ -64,19 +64,25 @@ extension OnlineReadingFlowTests {
         XCTAssertTrue(app.textViews["continuousText"].waitForExistence(timeout: 10))
         let chapter = app.staticTexts["chapterTitle"].label
         app.buttons["readerMoreTools"].tap()
-        app.buttons["readerRefreshChapter"].tap()
+        // System menus expose ThemeButton's title rather than its wrapper ID.
+        XCTAssertTrue(app.buttons["刷新正文"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["刷新正文"].tap()
         let feedback = app.staticTexts["readerFeedback"]
         XCTAssertTrue(feedback.waitForExistence(timeout: 5))
         XCTAssertEqual(feedback.label, "正文已刷新")
         XCTAssertEqual(app.staticTexts["chapterTitle"].label, chapter)
-        app.buttons["readerMoreTools"].tap(); app.buttons["readerClearCache"].tap()
+        app.buttons["readerMoreTools"].tap()
+        XCTAssertTrue(app.buttons["清除缓存"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["清除缓存"].tap()
         let cleared = expectation(for: NSPredicate(format: "label == %@", "本书临时正文缓存已清除"), evaluatedWith: feedback)
         wait(for: [cleared], timeout: 5)
         XCTAssertEqual(app.staticTexts["chapterTitle"].label, chapter)
         XCTAssertTrue(app.textViews["continuousText"].exists)
         app.buttons["readerContents"].tap()
         XCTAssertTrue(app.buttons["contentsTools"].waitForExistence(timeout: 5))
-        app.buttons["contentsTools"].tap(); app.buttons["contentsClearCache"].tap()
+        app.buttons["contentsTools"].tap()
+        XCTAssertTrue(app.buttons["清除缓存"].waitForExistence(timeout: 5), app.debugDescription)
+        app.buttons["清除缓存"].tap()
         XCTAssertTrue(app.staticTexts["contentsCacheFeedback"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["chapter-0"].exists)
         app.buttons["完成"].tap()

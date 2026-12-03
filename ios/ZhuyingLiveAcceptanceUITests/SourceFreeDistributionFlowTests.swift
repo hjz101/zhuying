@@ -13,11 +13,8 @@ final class SourceFreeDistributionFlowTests: XCTestCase {
     }
 
     @MainActor private func openSources(_ app: XCUIApplication) {
-        let profile = app.tabBars.buttons["我的"]
-        XCTAssertTrue(profile.waitForExistence(timeout: 15), app.debugDescription)
-        profile.tap()
-        let sources = app.buttons["profileSources"]
-        reveal(sources, app: app)
+        let sources = app.otherElements["folioNavigation"].buttons["书源"]
+        XCTAssertTrue(sources.waitForExistence(timeout: 15), app.debugDescription)
         sources.tap()
         XCTAssertTrue(app.staticTexts["sourceCount"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["source-kind-全部"].exists)

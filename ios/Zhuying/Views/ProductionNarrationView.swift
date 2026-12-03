@@ -93,15 +93,15 @@ struct ProductionMiniPlayer: View {
                                 .lineLimit(1).font(.system(size: 10))
                         }
                     } icon: { ThemeIcon(systemName:"waveform") }
-                        .font(.system(size:11)).frame(maxWidth:.infinity,minHeight:44,alignment:.leading)
+                        .font(.system(size:11)).frame(maxWidth:.infinity,minHeight:44,alignment:.leading).contentShape(Rectangle())
                 }.accessibilityLabel("打开朗读播放器，" + audio.state.title).accessibilityIdentifier("miniPlayerOpen")
                 if reader && readerBookID == audio.state.bookID && audio.readerDetached {
-                    Button { audio.returnToNarration(); follow?() } label: { ThemeIcon(systemName:"text.line.first.and.arrowtriangle.forward").frame(width:44,height:44) }
+                    Button { audio.returnToNarration(); follow?() } label: { ThemeIcon(systemName:"text.line.first.and.arrowtriangle.forward").frame(width:44,height:44).contentShape(Rectangle()) }
                         .accessibilityLabel("返回朗读位置").accessibilityIdentifier("miniPlayerFollow")
                 }
-                Button { audio.state.phase == .playing || audio.state.phase == .buffering ? audio.pause() : audio.resume() } label: { ThemeIcon(systemName:audio.state.phase == .playing || audio.state.phase == .buffering ? "pause.fill" : "play.fill").frame(width:44,height:44) }
+                Button { audio.state.phase == .playing || audio.state.phase == .buffering ? audio.pause() : audio.resume() } label: { ThemeIcon(systemName:audio.state.phase == .playing || audio.state.phase == .buffering ? "pause.fill" : "play.fill").frame(width:44,height:44).contentShape(Rectangle()) }
                     .accessibilityLabel(audio.state.phase == .playing || audio.state.phase == .buffering ? "暂停朗读" : "继续朗读").accessibilityIdentifier("miniPlayerToggle")
-                Button { audio.stop() } label: { ThemeIcon(systemName:"xmark").frame(width:44,height:44) }.accessibilityLabel("关闭播放器")
+                Button { audio.stop() } label: { ThemeIcon(systemName:"xmark").frame(width:44,height:44).contentShape(Rectangle()) }.accessibilityLabel("关闭播放器")
             }.foregroundStyle(reader ? Color(ReaderPalette(settings: readerSettings).ink) : appAppearance.palette.green)
                 .padding(.horizontal, reader ? 10 : 17).background { if !reader { Rectangle().fill(.regularMaterial) } }
                 .accessibilityElement(children: .contain).accessibilityIdentifier("productionMiniPlayer")

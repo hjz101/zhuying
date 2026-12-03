@@ -2,21 +2,33 @@ import Foundation
 import Combine
 
 enum AppTab: String, CaseIterable, Identifiable {
-    case shelf, footprints, discover, sources, tools, profile, search
+    case cover, shelf, footprints, discover, sources, tools, profile, search
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .shelf: "书架"; case .footprints: "足迹"; case .discover: "发现"
-        case .sources: "书源"; case .tools: "工具"; case .profile: "我的"; case .search: "搜索"
+        case .cover: "封面"; case .shelf: "书架"; case .footprints: "足迹"; case .discover: "发现"
+        case .sources: "书源"; case .tools: "工具"; case .profile: "设置"; case .search: "搜索"
         }
     }
     var icon: String {
         switch self {
-        case .shelf: "books.vertical"; case .footprints: "calendar"; case .discover: "safari"
-        case .sources: "externaldrive"; case .tools: "square.grid.2x2"; case .profile: "person.crop.circle"; case .search: "magnifyingglass"
+        case .cover: "book.closed"; case .shelf: "books.vertical"; case .footprints: "calendar"; case .discover: "safari"
+        case .sources: "externaldrive"; case .tools: "square.grid.2x2"; case .profile: "gearshape"; case .search: "magnifyingglass"
         }
     }
     static let optional: [AppTab] = [.footprints, .discover, .sources, .tools]
+    static let folioPages: [AppTab] = [.cover, .shelf, .sources, .profile]
+    var folioParent: AppTab {
+        switch self {
+        case .discover, .search: .shelf
+        case .footprints, .tools: .profile
+        default: self
+        }
+    }
+    var folioIndex: Int { Self.folioPages.firstIndex(of: folioParent) ?? 0 }
+    func folioNeighbor(by distance: Int) -> AppTab {
+        Self.folioPages[min(Self.folioPages.count - 1, max(0, folioIndex + distance))]
+    }
 }
 
 @MainActor
@@ -27,6 +39,12 @@ final class NavigationStore: ObservableObject {
     private let defaults: UserDefaults
     var visibleTabs: [AppTab] { [.shelf] + shortcuts + [.profile] }
     var canAddShortcut: Bool { shortcuts.count < 2 }
+    /// The old navigation choices keep their order at the top of More. Every
+    /// auxiliary destination remains reachable even when it is not pinned.
+    var quickAccessTabs: [AppTab] {
+        var seen = Set<AppTab>()
+        return (shortcuts + [.search, .discover, .footprints, .sources, .tools]).filter { seen.insert($0).inserted }
+    }
 
     init(defaults: UserDefaults = .standard) {
         BrandCompatibility.migrateKeys(defaults)

@@ -1,11 +1,46 @@
 import XCTest
 
 final class ReaderNarrationFlowTests: XCTestCase {
+    @MainActor func testFolioPlayerStaysAboveNavigationAndCanReopenAfterLeavingReader() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--production", "--legacy-library-fixtures", "--narration-fixture"]
+        app.launch(); app.openFolioShelf()
+        app.buttons["continueReading"].tap()
+        app.buttons["readerNarration"].tap(); app.buttons["系统朗读"].tap()
+        let play = app.buttons["narrationPlay"]
+        XCTAssertTrue(play.waitForExistence(timeout: 5)); play.tap()
+        let playing = expectation(for: NSPredicate(format: "label CONTAINS '正在播放'"), evaluatedWith: app.staticTexts["narrationStatus"])
+        wait(for: [playing], timeout: 15)
+        app.buttons["完成"].tap()
+        let toggle = app.buttons["miniPlayerToggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5)); toggle.tap()
+        XCTAssertEqual(toggle.label, "继续朗读")
+        app.buttons["readerClose"].tap()
+        let player = app.otherElements["productionMiniPlayer"]
+        for page in ["封面", "书架", "书源", "设置"] {
+            app.folioNavigation.buttons[page].tap()
+            XCTAssertTrue(player.waitForExistence(timeout: 5))
+            XCTAssertTrue(toggle.isHittable)
+            XCTAssertEqual(toggle.label, "继续朗读")
+            XCTAssertGreaterThanOrEqual(toggle.frame.height, 44)
+            XCTAssertLessThanOrEqual(player.frame.maxY, app.folioNavigation.frame.minY)
+        }
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "竹影-四页导航-全局朗读播放器"; screenshot.lifetime = .keepAlways; add(screenshot)
+        app.buttons["miniPlayerOpen"].tap()
+        XCTAssertTrue(app.staticTexts["narrationStatus"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["narrationStatus"].label.contains("已暂停"))
+        app.buttons["完成"].tap()
+        app.buttons["关闭播放器"].tap()
+        XCTAssertFalse(player.exists)
+    }
+
     @MainActor func testUnfavoritedReaderOffersShelfAfterTwoVisibleMinutes() {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--production", "--legacy-library-fixtures", "--narration-fixture"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         XCTAssertTrue(app.buttons["continueReading"].waitForExistence(timeout: 10))
         app.buttons["continueReading"].tap()
         XCTAssertTrue(app.buttons["readerMoreTools"].waitForExistence(timeout: 10))
@@ -23,7 +58,7 @@ final class ReaderNarrationFlowTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--production", "--legacy-library-fixtures", "--narration-fixture"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         XCTAssertTrue(app.buttons["continueReading"].waitForExistence(timeout: 10))
         app.buttons["continueReading"].tap()
         XCTAssertTrue(app.buttons["readerNarration"].waitForExistence(timeout: 10))

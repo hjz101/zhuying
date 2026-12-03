@@ -84,7 +84,7 @@ def documents():
     contract = {'product': '竹影', 'format': 'zhuying-theme', 'formatVersion': 1, 'contractVersion': 1,
                 'capabilities': CAPABILITIES, 'requiredColorRoles': COLORS,
                 'backgroundRoles': ['page', 'shelf', 'profile', 'settings', 'card', 'cover.default'],
-                'semanticIconRoles': ['navigation.' + tab for tab in ['shelf', 'footprints', 'profile', 'search', 'discover', 'sources', 'tools', 'back']] + ['state.loading'],
+                'semanticIconRoles': ['navigation.' + tab for tab in ['cover', 'shelf', 'footprints', 'profile', 'search', 'discover', 'sources', 'tools', 'back']] + ['state.loading'],
                 'symbolIconRoles': ['symbol.' + name for name in sorted(symbols)],
                 'iconStates': ['normal', 'selected', 'disabled', 'pressed', 'focused', 'loading'],
                 'stateFallback': '缺少状态图片时使用普通图标；按下透明度、禁用与聚焦由原生控件和主题反馈提供。',

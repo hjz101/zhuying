@@ -2,10 +2,10 @@ import XCTest
 
 final class FeatureFlowTests: XCTestCase {
     @MainActor private func launch() -> XCUIApplication {
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing"]; app.launch(); return app
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing"]; app.launch(); app.openFolioShelf(); return app
     }
     @MainActor private func openTools(in app: XCUIApplication) {
-        app.tabBars.buttons["我的"].tap()
+        app.folioNavigation.buttons["设置"].tap()
         if !app.navigationBars["全部工具"].exists {
             let tools = app.buttons["allTools"]
             reveal(tools, app: app); tools.tap()
@@ -38,7 +38,7 @@ final class FeatureFlowTests: XCTestCase {
 
     @MainActor func testMagazineProfileLayoutAndDestinations() {
         let app = launch()
-        app.tabBars.buttons["我的"].tap()
+        app.openReadingSpace()
         XCTAssertTrue(app.staticTexts["profileEditorialTitle"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["profileCurrentBook"].label, "长风渡山海")
         XCTAssertTrue(app.staticTexts["profileCurrentProgress"].label.contains("第3章"))
@@ -46,8 +46,8 @@ final class FeatureFlowTests: XCTestCase {
         capture(app, name: "Profile-Magazine")
         let favorites = app.buttons["profileFavorites"]
         reveal(favorites, app: app); favorites.tap()
-        XCTAssertTrue(app.tabBars.buttons["书架"].isSelected)
-        app.tabBars.buttons["我的"].tap()
+        XCTAssertTrue(app.folioNavigation.buttons["书架"].isSelected)
+        app.openReadingSpace()
         let history = app.buttons["profileReadBooks"]
         reveal(history, app: app); history.tap()
         XCTAssertTrue(app.navigationBars["阅读历史"].waitForExistence(timeout: 5))
@@ -72,7 +72,7 @@ final class FeatureFlowTests: XCTestCase {
 
     @MainActor func testMagazineProfileResumesActualReadingAndUpdatesChapter() {
         let app = launch()
-        app.tabBars.buttons["我的"].tap()
+        app.openReadingSpace()
         app.buttons["profileContinueReading"].tap()
         XCTAssertTrue(app.buttons["dismissGestureGuide"].waitForExistence(timeout: 5))
         app.buttons["dismissGestureGuide"].tap()
@@ -92,7 +92,7 @@ final class FeatureFlowTests: XCTestCase {
 
     @MainActor func testProfileSettingsHelpAndAbout() {
         let app = launch()
-        app.tabBars.buttons["我的"].tap()
+        app.folioNavigation.buttons["设置"].tap()
         app.buttons["profileSettings"].tap()
         XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout: 5))
         app.buttons["阅读偏好"].tap()
@@ -225,7 +225,7 @@ final class FeatureFlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["shortcutEditorAdd"].isEnabled)
         capture(app, name: "Tools-ShortcutEditor")
         app.buttons["完成"].tap()
-        app.terminate(); app.launchArguments = ["--ui-testing", "--preserve-ui-test-state"]; app.launch()
+        app.terminate(); app.launchArguments = ["--ui-testing", "--preserve-ui-test-state"]; app.launch(); app.openFolioShelf()
         openTools(in: app)
         let ids = ["fulltext", "themes", "bookmarks", "sources"]
         for index in 0..<ids.count - 1 {
@@ -236,6 +236,9 @@ final class FeatureFlowTests: XCTestCase {
     @MainActor func testThemeLibraryImportPreviewFiltersAndDetails() {
         let app = launch()
         open("themes", title: "主题管理", app: app)
+        app.buttons["globalThemeTools"].tap()
+        app.buttons["globalThemeReadingAssets"].tap()
+        XCTAssertTrue(app.segmentedControls["themeLibraryTabs"].waitForExistence(timeout: 5))
         app.segmentedControls["themeLibraryTabs"].buttons["阅读搭配"].tap()
         let activePaper = app.descendants(matching: .any)["activePaperCard"].firstMatch
         XCTAssertTrue(activePaper.waitForExistence(timeout: 5))
@@ -303,7 +306,7 @@ final class FeatureFlowTests: XCTestCase {
     }
 
     @MainActor private func openSources(_ app: XCUIApplication) {
-        app.tabBars.buttons["我的"].tap()
+        app.folioNavigation.buttons["设置"].tap()
         let entry = app.buttons["profileSources"]
         reveal(entry, app: app); entry.tap()
         XCTAssertTrue(app.buttons["source-kind-全部"].waitForExistence(timeout: 5))
@@ -447,7 +450,7 @@ final class FeatureFlowTests: XCTestCase {
 
     @MainActor func testSourceSwipeLoginAndDetailFallback() {
         let app = launch()
-        app.tabBars.buttons["我的"].tap()
+        app.folioNavigation.buttons["设置"].tap()
         let entry = app.buttons["profileSources"]
         reveal(entry, app: app); entry.tap()
         let row = app.buttons["source-row-shanhai"]
@@ -474,7 +477,7 @@ final class FeatureFlowTests: XCTestCase {
 
     @MainActor func testSourceLongPressScopeToggleAndConfirmedRemoval() {
         let app = launch()
-        app.tabBars.buttons["我的"].tap()
+        app.folioNavigation.buttons["设置"].tap()
         let entry = app.buttons["profileSources"]
         reveal(entry, app: app); entry.tap()
         let row = app.buttons["source-row-yunjian"]
@@ -495,7 +498,7 @@ final class FeatureFlowTests: XCTestCase {
 
     @MainActor func testSourceEditingAndBatchReport() {
         let app = launch()
-        app.tabBars.buttons["我的"].tap()
+        app.folioNavigation.buttons["设置"].tap()
         let sources = app.buttons["profileSources"]
         reveal(sources, app: app); sources.tap()
         capture(app, name: "Catalog-Sources")
@@ -505,6 +508,7 @@ final class FeatureFlowTests: XCTestCase {
         let validate = app.buttons["demo-action-sourceEdit-校验 JSON"]
         reveal(validate, app: app); validate.tap()
         XCTAssertTrue(app.staticTexts["JSON 格式正确。这里只校验语法，不执行书源规则。"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         open("sourceBatch", title: "批量测试", app: app)
         let run = app.buttons["demo-action-sourceBatch-生成演示报告"]
@@ -520,9 +524,9 @@ final class FeatureFlowTests: XCTestCase {
         reveal(play, app: app); play.tap()
         XCTAssertEqual(play.label, "暂停演示朗读")
         capture(app, name: "Catalog-Player")
-        app.tabBars.buttons["书架"].tap()
+        app.folioNavigation.buttons["书架"].tap()
         XCTAssertTrue(app.buttons["切换演示朗读"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.tabBars.buttons["我的"].isHittable)
+        XCTAssertTrue(app.folioNavigation.buttons["设置"].isHittable)
         capture(app, name: "Catalog-MiniPlayer")
     }
 

@@ -3,9 +3,9 @@ import XCTest
 final class ContentToolsFlowTests: XCTestCase {
     @MainActor func testRealLocalSearchHitAndReadingActivitySurviveRestart() {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--legacy-library-fixtures"]; app.launch()
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--legacy-library-fixtures"]; app.launch(); app.openFolioShelf()
         XCTAssertTrue(app.buttons["continueReading"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["我的"].tap()
+        app.folioNavigation.buttons["设置"].tap()
         let entry = app.buttons["allTools"]
         for _ in 0..<8 { if entry.isHittable { break }; app.swipeUp() }
         XCTAssertTrue(entry.isHittable); entry.tap()
@@ -21,11 +21,11 @@ final class ContentToolsFlowTests: XCTestCase {
         app.buttons["readerClose"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.tabBars.buttons["足迹"].tap()
+        app.openFolioUtility("footprints")
         XCTAssertTrue(app.staticTexts["activityTotal"].waitForExistence(timeout: 5))
         XCTAssertNotEqual(app.staticTexts["activityTotal"].label, "0 分钟")
-        app.terminate(); app.launchArguments = ["--ui-testing", "--production", "--preserve-ui-test-state"]; app.launch()
-        app.tabBars.buttons["足迹"].tap()
+        app.terminate(); app.launchArguments = ["--ui-testing", "--production", "--preserve-ui-test-state"]; app.launch(); app.openFolioShelf()
+        app.openFolioUtility("footprints")
         XCTAssertTrue(app.staticTexts["activityTotal"].waitForExistence(timeout: 5))
         XCTAssertNotEqual(app.staticTexts["activityTotal"].label, "0 分钟")
     }

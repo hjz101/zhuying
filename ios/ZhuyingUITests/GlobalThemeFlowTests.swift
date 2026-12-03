@@ -4,19 +4,19 @@ import UIKit
 final class GlobalThemeFlowTests: XCTestCase {
     @MainActor func testPageEndsRemainVisibleBetweenNativeBarsAfterScrolling() {
         let app = launch()
-        app.tabBars.buttons["我的"].tap()
+        app.openReadingSpace()
         let first = app.staticTexts["profileEditorialTitle"]
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         for _ in 0..<5 { app.swipeUp() }
         let last = app.buttons["allTools"]
         XCTAssertTrue(last.exists, app.debugDescription)
         XCTAssertGreaterThanOrEqual(last.frame.minY, app.navigationBars.firstMatch.frame.maxY)
-        XCTAssertLessThanOrEqual(last.frame.maxY, app.tabBars.firstMatch.frame.minY)
+        XCTAssertLessThanOrEqual(last.frame.maxY, app.folioNavigation.frame.minY)
         XCTAssertTrue(last.isHittable)
         capture(app, "竹影-页面底部安全边界")
         for _ in 0..<5 { app.swipeDown() }
         XCTAssertGreaterThanOrEqual(first.frame.minY, app.navigationBars.firstMatch.frame.maxY)
-        XCTAssertLessThanOrEqual(first.frame.maxY, app.tabBars.firstMatch.frame.minY)
+        XCTAssertLessThanOrEqual(first.frame.maxY, app.folioNavigation.frame.minY)
         XCTAssertTrue(first.isHittable)
         capture(app, "竹影-页面顶部安全边界")
     }
@@ -24,7 +24,7 @@ final class GlobalThemeFlowTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--global-theme-fixtures"] + (preserve ? ["--preserve-ui-test-state"] : []) + (inkMountain ? ["--ink-mountain-theme-fixtures"] : [])
-        app.launch(); return app
+        app.launch(); app.openFolioShelf(); return app
     }
     @MainActor private func reveal(_ element: XCUIElement, app: XCUIApplication) {
         for _ in 0..<12 {
@@ -34,7 +34,7 @@ final class GlobalThemeFlowTests: XCTestCase {
         XCTAssertTrue(element.isHittable, app.debugDescription)
     }
     @MainActor private func openThemes(_ app: XCUIApplication) {
-        app.tabBars.buttons["我的"].tap()
+        app.folioNavigation.buttons["设置"].tap()
         let entry = app.buttons["profileThemes"]; reveal(entry, app: app); entry.tap()
         XCTAssertTrue(app.navigationBars["主题管理"].waitForExistence(timeout: 8))
         XCTAssertTrue(app.buttons["globalThemeTools"].exists)
@@ -86,22 +86,34 @@ final class GlobalThemeFlowTests: XCTestCase {
             XCTAssertEqual(app.staticTexts["globalThemeCurrent"].label, name)
             assertChrome(app, background: color)
             capture(app, "竹影-顶部底部-\(name)-主题库")
-            app.tabBars.buttons["书架"].tap()
+            app.folioNavigation.buttons["书架"].tap()
             XCTAssertTrue(app.buttons["shelfAddBook"].waitForExistence(timeout: 5))
             assertChrome(app, background: color)
             app.swipeUp(); app.swipeDown()
             assertChrome(app, background: color)
-            XCTAssertEqual(app.tabBars.buttons.count, 4)
+            XCTAssertEqual(app.folioNavigation.buttons.count, 4)
             capture(app, "竹影-顶部底部-\(name)-书架")
-            app.tabBars.buttons["搜索"].tap()
+            app.folioNavigation.buttons["封面"].tap()
+            XCTAssertTrue(app.buttons["folioOpenBook"].isHittable)
+            capture(app, "竹影-掀页-\(name)-整屏封面")
+            app.folioNavigation.buttons["书源"].tap()
+            app.buttons["folio-workspace-sources"].tap()
+            XCTAssertTrue(app.buttons["sourceManage"].waitForExistence(timeout: 5))
+            assertChrome(app, background: color)
+            capture(app, "竹影-掀页-\(name)-书源")
+            app.buttons["folio-workspace-richText"].tap()
+            XCTAssertTrue(app.buttons["folio-rich-highlight"].exists)
+            assertChrome(app, background: color)
+            capture(app, "竹影-掀页-\(name)-富文本")
+            app.openFolioUtility("search")
             XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
             assertChrome(app, background: color)
             capture(app, "竹影-顶部底部-\(name)-搜索")
             let closeSearch = app.buttons.matching(NSPredicate(format: "label IN %@", ["Close", "关闭", "Cancel", "取消"])).firstMatch
             if closeSearch.exists { closeSearch.tap() }
-            if !app.tabBars.buttons["我的"].exists { app.tabBars.buttons["书架"].tap() }
-            XCTAssertTrue(app.tabBars.buttons["我的"].waitForExistence(timeout: 5))
-            app.tabBars.buttons["我的"].tap()
+            if !app.folioNavigation.buttons["设置"].exists { app.folioNavigation.buttons["书架"].tap() }
+            XCTAssertTrue(app.folioNavigation.buttons["设置"].waitForExistence(timeout: 5))
+            app.folioNavigation.buttons["设置"].tap()
             XCTAssertTrue(app.navigationBars["主题管理"].waitForExistence(timeout: 5))
         }
     }
@@ -112,11 +124,11 @@ final class GlobalThemeFlowTests: XCTestCase {
         apply(app); backToManager(app)
         XCTAssertEqual(app.staticTexts["globalThemeCurrent"].label, "幻想夜航")
         capture(app, "竹影-全局主题-幻想夜航")
-        app.tabBars.buttons["书架"].tap()
+        app.folioNavigation.buttons["书架"].tap()
         XCTAssertTrue(app.buttons["shelfAddBook"].waitForExistence(timeout: 4))
-        XCTAssertEqual(app.tabBars.buttons.count, 4)
+        XCTAssertEqual(app.folioNavigation.buttons.count, 4)
         capture(app, "竹影-夜航书架-原布局")
-        app.tabBars.buttons["搜索"].tap()
+        app.openFolioUtility("search")
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 4))
         app.terminate()
         let reopened = launch(preserve: true); openThemes(reopened)
@@ -136,12 +148,13 @@ final class GlobalThemeFlowTests: XCTestCase {
         let name = app.textFields.firstMatch
         name.tap(); name.press(forDuration: 1)
         if app.menuItems["全选"].exists { app.menuItems["全选"].tap() }
-        if app.buttons["Return"].exists { app.buttons["Return"].tap() }
+        let returnKey = app.keyboards.buttons["Return"]
+        if returnKey.exists && returnKey.isHittable { returnKey.tap() }
         app.swipeUp()
         let save = app.buttons["globalThemeEditorSave"]; reveal(save, app: app); save.tap()
         XCTAssertTrue(app.navigationBars["主题管理"].waitForExistence(timeout: 12), app.debugDescription)
         XCTAssertEqual(app.staticTexts["globalThemeCurrent"].label, "我的竹影配色")
-        XCTAssertEqual(app.tabBars.buttons.count, 4)
+        XCTAssertEqual(app.folioNavigation.buttons.count, 4)
     }
     @MainActor func testExportOffersThemePackageAndAIKitWithoutLeavingCurrentNavigation() {
         let app = launch(); openThemes(app)
@@ -174,7 +187,7 @@ final class GlobalThemeFlowTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         XCTAssertTrue(app.buttons["profileThemes"].waitForExistence(timeout: 5))
         XCTAssertFalse(tabs.exists)
-        XCTAssertEqual(app.tabBars.buttons.count, 4)
+        XCTAssertEqual(app.folioNavigation.buttons.count, 4)
     }
     @MainActor func testReceivedThemeCanBePreviewedSavedWithoutApplyingThenFullyApplied() {
         let app = launch(); openThemes(app)
@@ -192,7 +205,14 @@ final class GlobalThemeFlowTests: XCTestCase {
         app.buttons["分享这套主题"].tap()
         XCTAssertTrue(app.otherElements["ActivityListView"].waitForExistence(timeout: 6), app.debugDescription)
         capture(app, "竹影-未启用主题直接分享")
-        app.buttons["header.closeButton"].tap()
+        let activity = app.otherElements["ActivityListView"]
+        for _ in 0..<3 {
+            let close = app.buttons["header.closeButton"]
+            if !close.exists { break }
+            close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            if activity.waitForNonExistence(timeout: 3) { break }
+        }
+        XCTAssertFalse(activity.exists, app.debugDescription)
         XCTAssertEqual(app.staticTexts["globalThemeCurrent"].label, "竹影原色")
         let manage = app.buttons["globalThemeManage"]; reveal(manage, app: app); manage.tap()
         XCTAssertTrue(app.buttons["globalThemeSelectAll"].exists)
@@ -235,7 +255,7 @@ final class GlobalThemeFlowTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        app.launch(); openThemes(app)
+        app.launch(); app.openFolioShelf(); openThemes(app)
         let more = app.buttons["globalThemeMore-zhuying.builtin.original"]
         reveal(more, app: app)
         XCTAssertGreaterThanOrEqual(more.frame.width, 44)
@@ -246,7 +266,7 @@ final class GlobalThemeFlowTests: XCTestCase {
         let manage = app.buttons["globalThemeManage"]; reveal(manage, app: app); manage.tap()
         XCTAssertTrue(app.buttons["globalThemeBulkShare"].isHittable)
         XCTAssertTrue(app.buttons["globalThemeBulkDelete"].isHittable)
-        XCTAssertEqual(app.tabBars.buttons.count, 4)
+        XCTAssertEqual(app.folioNavigation.buttons.count, 4)
         capture(app, "竹影-主题库-横屏管理")
     }
     @MainActor func testCompactLibraryKeepsCoversDotsAndApplyButtonWithinSafeArea() {
@@ -262,22 +282,13 @@ final class GlobalThemeFlowTests: XCTestCase {
         let scope = app.buttons["globalThemeScope-icons"]; reveal(scope, app: app); scope.tap()
         XCTAssertEqual(app.buttons["globalThemeApply"].label, "仅应用图标")
         XCTAssertTrue(app.buttons["globalThemeApply"].isHittable)
-        XCTAssertLessThanOrEqual(app.buttons["globalThemeApply"].frame.maxY, app.tabBars.firstMatch.frame.minY)
+        XCTAssertLessThanOrEqual(app.buttons["globalThemeApply"].frame.maxY, app.folioNavigation.frame.minY)
         capture(app, "竹影-主题预览-快捷取用")
     }
     @MainActor private func chooseThemeFile(_ prefix: String, app: XCUIApplication) {
         let file = app.collectionViews["File View"].cells.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
-        if !file.waitForExistence(timeout: 3) {
-            for labels in [["Browse", "浏览"], ["Browse", "浏览"], ["On My iPhone", "我的iPhone", "我的 iPhone"]] {
-                for label in labels {
-                    let item = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
-                    if item.exists && item.isHittable { item.tap(); break }
-                }
-            }
-            let folder = app.collectionViews["File View"].cells.matching(NSPredicate(format: "identifier IN %@", ["竹影, Container", "Zhuying, Container"])).firstMatch
-            if folder.waitForExistence(timeout: 4) { folder.tap() }
-        }
-        XCTAssertTrue(file.waitForExistence(timeout: 8), app.debugDescription); file.tap()
+        app.revealFixtureFile(file)
+        XCTAssertTrue(file.waitForExistence(timeout: 8), app.debugDescription); app.tapFilePickerItem(file)
         if app.buttons["Open"].waitForExistence(timeout: 1) { app.buttons["Open"].tap() }
         else if app.buttons["打开"].exists { app.buttons["打开"].tap() }
     }
@@ -317,9 +328,9 @@ final class GlobalThemeFlowTests: XCTestCase {
             capture(app, "竹影-孤舟-\(mode)-主题预览")
             app.buttons["完成"].tap()
             XCTAssertEqual(app.staticTexts["globalThemeCurrent"].label, "水墨山水·孤舟（\(mode)）")
-            app.tabBars.buttons["书架"].tap()
+            app.folioNavigation.buttons["书架"].tap()
             XCTAssertTrue(app.buttons["continueReading"].waitForExistence(timeout: 5))
-            XCTAssertEqual(app.tabBars.buttons.count, 4)
+            XCTAssertEqual(app.folioNavigation.buttons.count, 4)
             capture(app, "竹影-孤舟-\(mode)-书架")
             app.buttons["continueReading"].tap()
             let guide = app.buttons["dismissGestureGuide"]
@@ -327,7 +338,7 @@ final class GlobalThemeFlowTests: XCTestCase {
             XCTAssertTrue(app.staticTexts["chapterTitle"].waitForExistence(timeout: 8))
             capture(app, "竹影-孤舟-\(mode)-实际阅读")
             app.buttons["readerClose"].tap()
-            app.tabBars.buttons["我的"].tap()
+            app.folioNavigation.buttons["设置"].tap()
             XCTAssertTrue(app.navigationBars["主题管理"].waitForExistence(timeout: 5))
         }
     }

@@ -12,7 +12,7 @@ final class LegadoLoginFlowTests: XCTestCase {
         }
     }
     @MainActor private func enterSources(_ app: XCUIApplication) {
-        XCTAssertTrue(app.tabBars.buttons["我的"].waitForExistence(timeout: 10)); app.tabBars.buttons["我的"].tap()
+        XCTAssertTrue(app.folioNavigation.buttons["设置"].waitForExistence(timeout: 10)); app.folioNavigation.buttons["设置"].tap()
         let sources = app.buttons["profileSources"]; reveal(sources, app: app); sources.tap()
     }
     @MainActor private func openLogin(_ app: XCUIApplication) {
@@ -32,12 +32,8 @@ final class LegadoLoginFlowTests: XCTestCase {
         let methods = app.segmentedControls["sourcePackageMethod"]
         XCTAssertTrue(methods.waitForExistence(timeout: 5)); methods.buttons["JSON 文件"].tap(); app.buttons["选择 JSON 文件"].tap()
         let file = app.collectionViews["File View"].descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "竹影阅读3.0脚本源")).firstMatch
-        if !file.waitForExistence(timeout: 3) {
-            tap(["Browse", "浏览"], app: app); tap(["Browse", "浏览"], app: app); tap(["On My iPhone", "我的iPhone", "我的 iPhone"], app: app)
-            let folder = app.collectionViews["File View"].cells.matching(NSPredicate(format: "identifier IN %@", ["竹影, Container", "Zhuying, Container"])).firstMatch
-            if folder.waitForExistence(timeout: 5) { folder.tap() }
-        }
-        XCTAssertTrue(file.waitForExistence(timeout: 8)); file.tap(); tap(["Open", "打开"], app: app)
+        app.revealFixtureFile(file)
+        XCTAssertTrue(file.waitForExistence(timeout: 8)); app.tapFilePickerItem(file); tap(["Open", "打开"], app: app)
         let confirm = app.buttons["sourcePackageConfirm"]; XCTAssertTrue(confirm.waitForExistence(timeout: 8)); reveal(confirm, app: app); confirm.tap()
         XCTAssertTrue(app.staticTexts["sourcePackageMessage"].waitForExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
@@ -45,7 +41,7 @@ final class LegadoLoginFlowTests: XCTestCase {
 
     @MainActor func testOriginalLoginUIStoresInputsAwaitsBrowserAndLogoutClearsRestartedState() {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--legado-fixtures"]; app.launch()
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--legado-fixtures"]; app.launch(); app.openFolioShelf()
         enterSources(app); importFixture(app); openLogin(app)
         let account = app.textFields["legadoLoginField-测试账号"], password = app.secureTextFields["legadoLoginField-测试密码"]
         account.tap(); account.typeText("fixture-reader"); password.tap(); password.typeText("fixture-password")
@@ -68,7 +64,7 @@ final class LegadoLoginFlowTests: XCTestCase {
         complete.tap()
         XCTAssertTrue(status.waitForExistence(timeout: 8)); XCTAssertTrue(status.label.contains("尚未验证"))
 
-        app.terminate(); app.launchArguments += ["--preserve-ui-test-state"]; app.launch()
+        app.terminate(); app.launchArguments += ["--preserve-ui-test-state"]; app.launch(); app.openFolioShelf()
         enterSources(app); openLogin(app)
         XCTAssertEqual(app.textFields["legadoLoginField-测试账号"].value as? String, "fixture-reader")
         let logout = app.buttons["legadoLogout"]; reveal(logout, app: app); logout.tap(); app.alerts.buttons["退出登录"].tap()
@@ -79,7 +75,7 @@ final class LegadoLoginFlowTests: XCTestCase {
 
     @MainActor func testRightSwipeOffersScopedLoginRefreshAndBrowserWithoutRemovingLeftSwipeEdit() {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--legado-fixtures"]; app.launch()
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--legado-fixtures"]; app.launch(); app.openFolioShelf()
         enterSources(app); importFixture(app)
         let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'source-row-' AND label CONTAINS %@", "竹影阅读3.0脚本原型")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 5)); reveal(row, app: app)

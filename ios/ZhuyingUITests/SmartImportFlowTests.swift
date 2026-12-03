@@ -7,10 +7,10 @@ final class SmartImportFlowTests: XCTestCase {
     }
     @MainActor private func launch(production: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--import-fixtures"] + (production ? ["--production"] : []); app.launch(); return app
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--import-fixtures"] + (production ? ["--production"] : []); app.launch(); app.openFolioShelf(); return app
     }
     @MainActor private func openImport(_ app: XCUIApplication) {
-        app.tabBars.buttons["我的"].tap()
+        app.folioNavigation.buttons["设置"].tap()
         let entry = app.buttons["profile-tool-import"]
         for _ in 0..<8 { if entry.isHittable { break }; app.swipeUp() }
         entry.tap()
@@ -25,15 +25,9 @@ final class SmartImportFlowTests: XCTestCase {
     }
     @MainActor private func chooseFile(_ name: String, app: XCUIApplication) {
         let file = app.collectionViews["File View"].descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-        if !file.waitForExistence(timeout: 3) {
-            _ = tapAny(app, labels: ["Browse", "浏览"])
-            _ = tapAny(app, labels: ["Browse", "浏览"])
-            _ = tapAny(app, labels: ["On My iPhone", "我的iPhone", "我的 iPhone"])
-            let folder = app.collectionViews["File View"].cells.matching(NSPredicate(format: "identifier IN %@", ["竹影, Container", "Zhuying, Container"])).firstMatch
-            if folder.waitForExistence(timeout: 5) { folder.tap() }
-        }
+        app.revealFixtureFile(file)
         XCTAssertTrue(file.waitForExistence(timeout: 8), app.debugDescription)
-        file.tap()
+        app.tapFilePickerItem(file)
         if app.buttons["Open"].waitForExistence(timeout: 1) { app.buttons["Open"].tap() }
         else if app.buttons["打开"].exists { app.buttons["打开"].tap() }
     }
@@ -48,8 +42,9 @@ final class SmartImportFlowTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["配置与选项"].exists)
         capture(app, "Import-LocalEntry")
         app.buttons["importChooseFiles"].tap()
-        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5) || app.buttons["取消"].exists)
-        if app.buttons["Cancel"].exists { app.buttons["Cancel"].tap() } else { app.buttons["取消"].tap() }
+        let cancel = app.buttons.matching(NSPredicate(format: "label IN %@", ["Cancel", "取消", "Close", "关闭"])).firstMatch
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5), app.debugDescription)
+        cancel.tap()
         let dismissed = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: app.buttons["importChooseFiles"])
         wait(for: [dismissed], timeout: 5)
         XCTAssertFalse(app.buttons["importConfirm"].exists)
@@ -96,7 +91,7 @@ final class SmartImportFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["内容重复，已跳过"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["importConfirm"].exists)
         app.buttons["importShowShelf"].tap()
-        XCTAssertTrue(app.tabBars.buttons["书架"].isSelected)
+        XCTAssertTrue(app.folioNavigation.buttons["书架"].isSelected)
         let read = app.buttons["阅读导入测试"]
         for _ in 0..<6 { if read.isHittable { break }; app.swipeUp() }
         XCTAssertTrue(read.isHittable); read.tap()
@@ -106,8 +101,8 @@ final class SmartImportFlowTests: XCTestCase {
         app.buttons["nextChapter"].tap()
         XCTAssertEqual(app.staticTexts["chapterTitle"].label, "第二章 回声")
         app.buttons["readerClose"].tap()
-        app.terminate(); app.launchArguments = ["--ui-testing", "--preserve-ui-test-state"]; app.launch()
-        app.tabBars.buttons["我的"].tap()
+        app.terminate(); app.launchArguments = ["--ui-testing", "--preserve-ui-test-state"]; app.launch(); app.openFolioShelf()
+        app.openReadingSpace()
         XCTAssertEqual(app.staticTexts["profileCurrentBook"].label, "导入测试")
         app.buttons["profileContinueReading"].tap()
         XCTAssertEqual(app.staticTexts["chapterTitle"].label, "第二章 回声")
@@ -161,7 +156,7 @@ final class SmartImportFlowTests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5))
         app.terminate()
         app.launchArguments = ["--ui-testing", "--production", "--preserve-ui-test-state"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         let resume = app.buttons["continueReading"]
         XCTAssertTrue(resume.waitForExistence(timeout: 10)); resume.tap()
         XCTAssertEqual(app.staticTexts["chapterTitle"].label, "第三章 远山")

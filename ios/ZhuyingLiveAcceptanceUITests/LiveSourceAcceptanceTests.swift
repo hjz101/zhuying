@@ -11,7 +11,7 @@ final class LiveSourceAcceptanceTests: XCTestCase {
         XCTAssertEqual(works.count,2)
         let app = XCUIApplication(); app.launchArguments = ["--production","--live-source-acceptance"]
         for work in works {
-            app.launch(); XCTAssertTrue(app.tabBars.buttons["搜索"].waitForExistence(timeout:15)); app.tabBars.buttons["搜索"].tap()
+            app.launch(); XCTAssertTrue(app.buttons["folioMore"].waitForExistence(timeout:15)); app.buttons["folioMore"].tap(); app.buttons["folio-shortcut-search"].tap()
             let search = app.searchFields.firstMatch; XCTAssertTrue(search.waitForExistence(timeout:8)); search.tap(); search.typeText(work.title + "\n")
             let result = app.buttons["online-result-" + work.id]; XCTAssertTrue(app.buttons.matching(NSPredicate(format:"identifier BEGINSWITH 'online-result-'")).firstMatch.waitForExistence(timeout:90))
             for _ in 0..<30 { if result.isHittable { break }; app.swipeUp() }; XCTAssertTrue(result.isHittable); result.tap()
@@ -29,8 +29,8 @@ final class LiveSourceAcceptanceTests: XCTestCase {
             }
             let before = app.textViews["continuousText"].value as? String
             let shot = XCTAttachment(screenshot:app.screenshot()); shot.name = "Live-" + work.title + "-third-chapter"; shot.lifetime = .keepAlways; add(shot)
-            app.buttons["readerClose"].tap(); app.terminate(); app.launch(); XCTAssertTrue(app.tabBars.buttons["我的"].waitForExistence(timeout:15)); app.tabBars.buttons["我的"].tap()
-            let resume = app.buttons["profileContinueReading"]; XCTAssertTrue(resume.waitForExistence(timeout:15)); resume.tap()
+            app.buttons["readerClose"].tap(); app.terminate(); app.launch()
+            let resume = app.buttons["folioOpenBook"]; XCTAssertTrue(resume.waitForExistence(timeout:15)); resume.tap()
             let restored = expectation(for:NSPredicate(format:"value CONTAINS %@",work.chapters.last!.title),evaluatedWith:app.textViews["continuousText"]); wait(for:[restored],timeout:90)
             XCTAssertEqual(app.textViews["continuousText"].value as? String,before)
             app.buttons["readerClose"].tap(); app.terminate()

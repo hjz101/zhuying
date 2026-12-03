@@ -10,8 +10,8 @@ final class ReadingPreferencesFlowTests: XCTestCase {
         XCTAssertTrue(element.isHittable, element.debugDescription)
     }
     @MainActor private func launchPreferences() -> XCUIApplication {
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing"]; app.launch()
-        app.tabBars.buttons["我的"].tap()
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing"]; app.launch(); app.openFolioShelf()
+        app.folioNavigation.buttons["设置"].tap()
         let entry = app.buttons["profileReadingSettings"]; reveal(entry, app); entry.tap()
         XCTAssertTrue(app.buttons["reading-category-layout"].waitForExistence(timeout: 5))
         return app
@@ -39,8 +39,8 @@ final class ReadingPreferencesFlowTests: XCTestCase {
         let size = app.sliders["titleFontSizeSlider"]; reveal(size, app); size.adjust(toNormalizedSliderPosition: 0.7)
         XCTAssertTrue(source.buttons["自定义"].isSelected)
         capture(app, "Native-Custom-Chapter-Title")
-        app.terminate(); app.launchArguments = ["--ui-testing", "--preserve-ui-test-state"]; app.launch()
-        app.tabBars.buttons["我的"].tap(); let entry = app.buttons["profileReadingSettings"]; reveal(entry, app); entry.tap()
+        app.terminate(); app.launchArguments = ["--ui-testing", "--preserve-ui-test-state"]; app.launch(); app.openFolioShelf()
+        app.folioNavigation.buttons["设置"].tap(); let entry = app.buttons["profileReadingSettings"]; reveal(entry, app); entry.tap()
         app.buttons["reading-category-layout"].tap()
         XCTAssertTrue(app.buttons["reading-title"].label.contains("个人自定义"))
         app.buttons["reading-body"].tap()
@@ -85,7 +85,7 @@ final class ReadingPreferencesFlowTests: XCTestCase {
         XCTAssertNotEqual(x.value as? String, "28 %")
         capture(app, "Native-Dragged-Header")
         app.buttons["readingPreferencesDone"].tap()
-        app.tabBars.buttons["书架"].tap(); app.buttons["continueReading"].tap()
+        app.folioNavigation.buttons["书架"].tap(); app.buttons["continueReading"].tap()
         let guide = app.buttons["dismissGestureGuide"]; if guide.waitForExistence(timeout: 3) { guide.tap() }
         XCTAssertTrue(app.staticTexts["reader-page-element-header-book"].waitForExistence(timeout: 5))
         app.textViews["continuousText"].tap()
@@ -95,7 +95,7 @@ final class ReadingPreferencesFlowTests: XCTestCase {
     }
 
     @MainActor func testVerticalPaginationAndIndependentEffectsInReader() {
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing"]; app.launch()
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing"]; app.launch(); app.openFolioShelf()
         app.buttons["continueReading"].tap()
         let guide = app.buttons["dismissGestureGuide"]; if guide.waitForExistence(timeout: 3) { guide.tap() }
         let chapter = app.staticTexts["chapterTitle"].label
@@ -112,8 +112,8 @@ final class ReadingPreferencesFlowTests: XCTestCase {
         capture(app, "Native-Vertical-Paged-Reader")
     }
     @MainActor func testToolboxNativeReadingSettingsRoutesExposeLiveControls() {
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing"]; app.launch()
-        app.tabBars.buttons["我的"].tap()
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing"]; app.launch(); app.openFolioShelf()
+        app.folioNavigation.buttons["设置"].tap()
         let toolbox = app.buttons["allTools"]; reveal(toolbox, app); toolbox.tap()
         XCTAssertTrue(app.navigationBars["全部工具"].waitForExistence(timeout: 5))
         let routes = [("pageStyle", "翻页方式"), ("typography", "阅读排版"), ("highlight", "高亮规则"),
@@ -161,14 +161,17 @@ final class ReadingPreferencesFlowTests: XCTestCase {
                 XCTAssertTrue(source.buttons["自定义"].isSelected)
                 XCTAssertTrue(app.sliders["titleFontSizeSlider"].exists)
             case "themes":
+                XCTAssertTrue(app.buttons["globalThemeImport"].waitForExistence(timeout: 5))
+                app.buttons["globalThemeTools"].tap()
+                XCTAssertTrue(app.buttons["globalThemeCreate"].waitForExistence(timeout: 5))
+                app.buttons["globalThemeReadingAssets"].tap()
                 let tabs = app.segmentedControls["themeLibraryTabs"]
                 XCTAssertTrue(tabs.waitForExistence(timeout: 5))
                 XCTAssertTrue(tabs.buttons["章节标题"].exists)
                 XCTAssertTrue(tabs.buttons["段评气泡"].exists)
-                XCTAssertTrue(app.buttons["globalThemeImport"].exists)
-                XCTAssertTrue(app.buttons["globalThemeCreate"].exists)
                 tabs.buttons["阅读搭配"].tap()
                 XCTAssertTrue(app.buttons["themeImport"].exists)
+                back(app)
             default: XCTFail("Unverified native settings route: \(id)")
             }
             back(app)

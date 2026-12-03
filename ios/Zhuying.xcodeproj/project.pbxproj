@@ -338,6 +338,9 @@
 		FF6DF6A64EB96FC8D9F098DE /* ThemeAssetsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F2F28CD3424D64CB8EBDA58 /* ThemeAssetsTests.swift */; };
 		FF79999EFB425E7273FCB137 /* ReadingFontLibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEB8FE83112E233156C40682 /* ReadingFontLibraryTests.swift */; };
 		FFD81EA2260EAF21B4E78D36 /* LegadoCryptoHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFD4BDF0F076B27253F6584B /* LegadoCryptoHost.swift */; };
+		0991C7B9BC5266892B5A4B60 /* FolioNavigationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F36A6C493DF2E689634F11E6 /* FolioNavigationView.swift */; };
+		CEE4A95091BA61B2E1025540 /* FolioCoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ED4293D3EAE9F6AE9DAD249 /* FolioCoverView.swift */; };
+		C18C0347DBECD568D4C65348 /* FolioWorkspaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 019A9B78470A15641B45CD06 /* FolioWorkspaceView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -731,6 +734,9 @@
 		FEBB380A00A79D053E548C7B /* PerformanceFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceFixtures.swift; sourceTree = "<group>"; };
 		FFD4BDF0F076B27253F6584B /* LegadoCryptoHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegadoCryptoHost.swift; sourceTree = "<group>"; };
 		FFE17020550E6E35B1234835 /* libZhuyingScriptCore.a */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = archive.ar; path = libZhuyingScriptCore.a; sourceTree = BUILT_PRODUCTS_DIR; };
+		F36A6C493DF2E689634F11E6 /* FolioNavigationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolioNavigationView.swift; sourceTree = "<group>"; };
+		0ED4293D3EAE9F6AE9DAD249 /* FolioCoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolioCoverView.swift; sourceTree = "<group>"; };
+		019A9B78470A15641B45CD06 /* FolioWorkspaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FolioWorkspaceView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1168,6 +1174,9 @@
 			children = (
 				B42783A997E66D18C9C617E3 /* BookDetailView.swift */,
 				ED80E05D53A862ED0DC56A3E /* Components.swift */,
+				019A9B78470A15641B45CD06 /* FolioWorkspaceView.swift */,
+				0ED4293D3EAE9F6AE9DAD249 /* FolioCoverView.swift */,
+				F36A6C493DF2E689634F11E6 /* FolioNavigationView.swift */,
 				78FF4D3579155834465B3E1B /* DiscoverView.swift */,
 				185BF25728964D5BAC5D2B6F /* FootprintsView.swift */,
 				0B4D05D1184814F5480767E1 /* GlobalThemeManagerView.swift */,
@@ -1521,6 +1530,9 @@
 				1994D51D51EAFC65A8FB4CA2 /* CloudRecords.swift in Sources */,
 				77D8B9FD93050060B800D617 /* CompatibleAudioService.swift in Sources */,
 				A1199CBD527AC7DA47A94D38 /* Components.swift in Sources */,
+				C18C0347DBECD568D4C65348 /* FolioWorkspaceView.swift in Sources */,
+				CEE4A95091BA61B2E1025540 /* FolioCoverView.swift in Sources */,
+				0991C7B9BC5266892B5A4B60 /* FolioNavigationView.swift in Sources */,
 				7C6576DDAEC5A0CC62A80839 /* ConfigurableBookSource.swift in Sources */,
 				E53984E21B2F4AF44143B836 /* ContentContracts.swift in Sources */,
 				202FC51FC42CD37F607C5C8A /* ContentProcessing.swift in Sources */,

@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 struct SourceManagementView: View {
     @Environment(\.themeAppearance) private var appAppearance
     var title = "书源"
+    var includesRichText = false
     @EnvironmentObject private var demo: FeatureDemoStore
     @EnvironmentObject private var library: LibraryStore
     @EnvironmentObject private var account: ShushanAccountStore
@@ -19,6 +20,7 @@ struct SourceManagementView: View {
     @State private var pendingRemoval = Set<String>()
     @State private var showNewGroup = false
     @State private var newGroup = ""
+    @State private var richText = false
 
     private var sources: [DemoSource] { demo.filteredSources(kind: kind, group: group, status: status, sort: sort, query: query) }
     private var visibleIDs: Set<String> { Set(sources.map(\.id)) }
@@ -27,19 +29,30 @@ struct SourceManagementView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            controls
-            List {
-                DemoSourceRows(providedSources: sources, compact: true, managing: managing, selection: $selection, route: $route, refreshingSourceID: quickActions.refreshingSourceID, refresh: refresh)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
-                    .listRowBackground(Color.clear)
-            }.listStyle(.plain).scrollContentBackground(.hidden)
+            if includesRichText {
+                HStack(spacing: 6) {
+                    workspaceButton("书源", rich: false)
+                    workspaceButton("富文本", rich: true)
+                    Spacer(minLength: 8)
+                    Text("03 / 04").font(.system(size: 10, design: .monospaced)).foregroundStyle(appAppearance.palette.muted)
+                }.padding(.horizontal, 20).padding(.vertical, 10)
+            }
+            if includesRichText && richText { FolioRichTextWorkspace() }
+            else {
+                controls
+                List {
+                    DemoSourceRows(providedSources: sources, compact: true, managing: managing, selection: $selection, route: $route, refreshingSourceID: quickActions.refreshingSourceID, refresh: refresh)
+                        .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 0, trailing: 20))
+                        .listRowBackground(Color.clear)
+                }.listStyle(.plain).scrollContentBackground(.hidden)
+            }
         }.background(ThemeSurface())
-            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(includesRichText && richText ? "富文本" : title).navigationBarTitleDisplayMode(.inline)
             .sourceFloatingFeedback(quickActions.message, identifier: "sourceRefreshMessage")
             .onDisappear { quickActions.cancel() }
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索名称、网址或分组")
-            .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { toolbarActions } }
-            .safeAreaInset(edge: .bottom, spacing: 0) { if managing { batchActions } }
+            .modifier(SourceWorkspaceSearch(query: $query, enabled: !richText))
+            .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { if !richText { toolbarActions } } }
+            .safeAreaInset(edge: .bottom, spacing: 0) { if managing && !richText { batchActions } }
             .navigationDestination(item: $route) { item in FeatureDemoView(feature: FeatureCatalog.feature(item.featureID), scope: item.sourceID) }
             .onChange(of: kind) { _, _ in selection.removeAll() }
             .onChange(of: group) { _, _ in selection.removeAll() }
@@ -59,6 +72,16 @@ struct SourceManagementView: View {
                     .disabled(newGroup.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 Button("取消", role: .cancel) {}
             }
+    }
+
+    private func workspaceButton(_ title: String, rich: Bool) -> some View {
+        Button { richText = rich } label: {
+            Text(title).font(.system(size: 14, weight: richText == rich ? .semibold : .regular))
+                .padding(.horizontal, 22).frame(minHeight: 44)
+                .foregroundStyle(appAppearance.palette.green)
+                .background(richText == rich ? appAppearance.palette.soft : .clear, in: Capsule())
+        }.buttonStyle(.plain).accessibilityAddTraits(richText == rich ? .isSelected : [])
+            .accessibilityIdentifier(rich ? "folio-workspace-richText" : "folio-workspace-sources")
     }
 
     private var controls: some View {
@@ -151,6 +174,15 @@ struct SourceManagementView: View {
         quickActions.refresh(source, demo: demo.isDemo) {
             try await library.refreshSourceRuntime(sourceID: source.id, credential: account.credentialForRequests, expired: account.expired)
         }
+    }
+}
+
+private struct SourceWorkspaceSearch: ViewModifier {
+    @Binding var query: String
+    var enabled: Bool
+    func body(content: Content) -> some View {
+        if enabled { content.searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "搜索名称、网址或分组") }
+        else { content }
     }
 }
 

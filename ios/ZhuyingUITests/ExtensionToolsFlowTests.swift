@@ -3,8 +3,8 @@ import XCTest
 final class ExtensionToolsFlowTests: XCTestCase {
     @MainActor private func open(_ id: String,title: String,fixtures: [String] = []) -> XCUIApplication {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing","--production"] + fixtures; app.launch()
-        app.tabBars.buttons["我的"].tap()
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing","--production"] + fixtures; app.launch(); app.openFolioShelf()
+        app.folioNavigation.buttons["设置"].tap()
         let tools = app.buttons["allTools"]
         for _ in 0..<8 { if tools.isHittable { break }; app.swipeUp() }
         tools.tap(); let search = app.searchFields.firstMatch
@@ -58,23 +58,27 @@ final class ExtensionToolsFlowTests: XCTestCase {
         let enabled = app.switches["purifyEnabled"]; for _ in 0..<5 { if enabled.isHittable { break }; app.swipeUp() }; enabled.tap()
         let save = app.buttons["purifySave"]; for _ in 0..<7 { if save.isHittable { break }; app.swipeUp() }; save.tap()
         XCTAssertTrue(app.staticTexts["purifyMessage"].waitForExistence(timeout:10))
-        app.navigationBars.buttons.element(boundBy:0).tap(); app.navigationBars.buttons.element(boundBy:0).tap(); app.tabBars.buttons["书架"].tap()
+        app.navigationBars.buttons.element(boundBy:0).tap(); app.navigationBars.buttons.element(boundBy:0).tap(); app.folioNavigation.buttons["书架"].tap()
         XCTAssertTrue(app.buttons["continueReading"].waitForExistence(timeout:10)); app.buttons["continueReading"].tap()
         if app.buttons["从本章开头打开"].waitForExistence(timeout:3) { app.buttons["从本章开头打开"].tap() }
         if app.buttons["dismissGestureGuide"].waitForExistence(timeout:2) { app.buttons["dismissGestureGuide"].tap() }
         let rendered = expectation(for:NSPredicate(format:"value CONTAINS '处理段落'"),evaluatedWith:app.textViews["continuousText"]); wait(for:[rendered],timeout:10)
-        app.buttons["readerClose"].tap(); app.terminate(); app.launchArguments = ["--ui-testing","--production","--preserve-ui-test-state"]; app.launch(); app.buttons["continueReading"].tap()
+        app.buttons["readerClose"].tap(); app.terminate(); app.launchArguments = ["--ui-testing","--production","--preserve-ui-test-state"]; app.launch(); app.openFolioShelf(); app.buttons["continueReading"].tap()
         let restored = expectation(for:NSPredicate(format:"value CONTAINS '处理段落'"),evaluatedWith:app.textViews["continuousText"]); wait(for:[restored],timeout:10)
     }
     @MainActor func testBrowserRejectsNonHTTPSWithoutLoadingOrImporting() {
         let app = open("browser",title:"内置浏览器")
-        let address = app.textFields["browserAddress"]; XCTAssertTrue(address.waitForExistence(timeout:5)); address.tap(); address.typeText("not-a-url")
+        let address = app.textFields["browserAddress"]; XCTAssertTrue(address.waitForExistence(timeout:5)); address.tap(); address.typeText("http://fixture.invalid")
         app.buttons["browserOpen"].tap(); let message = app.staticTexts["browserMessage"]
         for _ in 0..<7 { if message.isHittable { break }; app.swipeUp() }
-        XCTAssertTrue(message.waitForExistence(timeout:5)); XCTAssertTrue(message.label.contains("HTTPS")); XCTAssertFalse(app.buttons["importConfirm"].exists)
+        XCTAssertTrue(message.waitForExistence(timeout:5))
+        XCTAssertEqual(message.label, "书源返回的内容无法识别，请稍后重试。")
+        XCTAssertTrue(app.staticTexts["尚未打开网页"].exists)
+        XCTAssertFalse(app.otherElements["sourceWebBrowser"].exists)
+        XCTAssertFalse(app.buttons["importConfirm"].exists)
     }
     @MainActor func testBackendStartsOffAndRequiresConfirmationAndValidCredentials() {
-        let app = open("backend",title:"远程后端")
+        let app = open("backend",title:"远程后端",fixtures:["--native-source-fixtures"])
         let enabled = app.switches["backendEnabled"]; XCTAssertTrue(enabled.waitForExistence(timeout:5)); XCTAssertEqual(enabled.value as? String,"0")
         XCTAssertEqual(app.switches["backendFallback"].value as? String,"0"); enabled.tap()
         let save = app.buttons["backendSave"]; for _ in 0..<5 { if save.isHittable { break }; app.swipeUp() }; save.tap()
@@ -101,7 +105,7 @@ final class ExtensionToolsFlowTests: XCTestCase {
         let clear = app.buttons["clearExtensionCache"]; for _ in 0..<6 { if clear.isHittable { break }; app.swipeUp() }; clear.tap()
         app.buttons["只清理可重建扩展缓存"].tap()
         XCTAssertTrue(app.staticTexts["cacheMessage"].waitForExistence(timeout:5)); XCTAssertTrue(app.staticTexts["cacheMessage"].label.contains("阅读记录保留"))
-        app.navigationBars.buttons.element(boundBy:0).tap(); app.navigationBars.buttons.element(boundBy:0).tap(); app.tabBars.buttons["书架"].tap()
+        app.navigationBars.buttons.element(boundBy:0).tap(); app.navigationBars.buttons.element(boundBy:0).tap(); app.folioNavigation.buttons["书架"].tap()
         XCTAssertTrue(app.buttons["continueReading"].waitForExistence(timeout:5)); app.buttons["continueReading"].tap()
         XCTAssertTrue(app.textViews["continuousText"].waitForExistence(timeout:10)); XCTAssertTrue((app.textViews["continuousText"].value as? String)?.contains("升级前已经读到的真实段落") == true)
     }

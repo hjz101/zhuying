@@ -11,6 +11,29 @@ final class NavigationStoreTests: XCTestCase {
     }
     override func tearDown() async throws { defaults.removePersistentDomain(forName: domain) }
 
+    func testFolioSwipesStopAtEndsAndAuxiliaryPagesHaveStableParents() {
+        XCTAssertEqual(AppTab.cover.folioNeighbor(by: -1), .cover)
+        XCTAssertEqual(AppTab.cover.folioNeighbor(by: 1), .shelf)
+        XCTAssertEqual(AppTab.shelf.folioNeighbor(by: 1), .sources)
+        XCTAssertEqual(AppTab.sources.folioNeighbor(by: 1), .profile)
+        XCTAssertEqual(AppTab.profile.folioNeighbor(by: 1), .profile)
+        XCTAssertEqual(AppTab.search.folioNeighbor(by: -1), .cover)
+        XCTAssertEqual(AppTab.discover.folioNeighbor(by: 1), .sources)
+        XCTAssertEqual(AppTab.footprints.folioNeighbor(by: -1), .sources)
+        XCTAssertEqual(AppTab.tools.folioNeighbor(by: 1), .profile)
+    }
+    func testQuickAccessMigrationKeepsPinsAndNeverLosesAnAuxiliaryDestination() {
+        defaults.set(["shortcuts": ["tools", "sources"], "autoCollapse": true], forKey: NavigationStore.storageKey)
+        let store = NavigationStore(defaults: defaults)
+        XCTAssertEqual(store.quickAccessTabs, [.tools, .sources, .search, .discover, .footprints])
+        store.move(.sources, by: -1)
+        store.setVisible(.tools, false)
+        let restored = NavigationStore(defaults: defaults)
+        XCTAssertEqual(restored.quickAccessTabs, [.sources, .search, .discover, .footprints, .tools])
+        XCTAssertTrue(restored.autoCollapse)
+        XCTAssertEqual(restored.shortcuts, [.sources])
+    }
+
     func testDefaultsKeepShelfFootprintsProfileAndIndependentSearch() {
         let store = NavigationStore(defaults: defaults)
         XCTAssertEqual(store.visibleTabs, [.shelf, .footprints, .profile])

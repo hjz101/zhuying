@@ -5,7 +5,7 @@ final class ReaderFlowTests: XCTestCase {
     func testReaderCloseLabelReflectsTheTabThatOpenedIt() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         let shelfRead = app.buttons["continueReading"]
         XCTAssertTrue(shelfRead.waitForExistence(timeout: 10))
         shelfRead.tap()
@@ -16,22 +16,22 @@ final class ReaderFlowTests: XCTestCase {
         XCTAssertEqual(close.label, "返回书架")
         close.tap()
 
-        app.tabBars.buttons["我的"].tap()
+        app.openReadingSpace()
         let profileRead = app.buttons["profileContinueReading"]
         for _ in 0..<8 { if profileRead.isHittable { break }; app.swipeUp() }
         XCTAssertTrue(profileRead.isHittable)
         profileRead.tap()
         if guide.waitForExistence(timeout: 2) { guide.tap() }
         XCTAssertTrue(close.waitForExistence(timeout: 5))
-        XCTAssertEqual(close.label, "返回我的")
+        XCTAssertEqual(close.label, "返回设置")
         close.tap()
-        XCTAssertTrue(app.navigationBars["我的"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["阅读空间"].waitForExistence(timeout: 5))
     }
     @MainActor
     func testShelfPrimaryCategoriesAndSecondaryFilters() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         let novel = app.buttons["shelf-category-novel"]
         XCTAssertTrue(novel.waitForExistence(timeout: 10))
         let title = app.descendants(matching: .any)["shelfTitle"].firstMatch
@@ -100,7 +100,7 @@ final class ReaderFlowTests: XCTestCase {
     func testShelfCategoryChangeClearsManagedSelection() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         let manage = app.buttons["manageShelf"]
         reveal(manage, in: app)
         manage.tap()
@@ -129,7 +129,7 @@ final class ReaderFlowTests: XCTestCase {
     func testShelfCategoriesReflowBelowTitleAtAccessibilityTextSize() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         let title = app.descendants(matching: .any)["shelfTitle"].firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10))
         let novel = app.buttons["shelf-category-novel"]
@@ -156,7 +156,7 @@ final class ReaderFlowTests: XCTestCase {
     func testShelfDensityGeometryDetailsAndPersistence() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         let layout = app.buttons["shelfLayout"]
         reveal(layout, in: app)
         XCTAssertEqual(layout.value as? String, "三列 · 标准")
@@ -188,7 +188,7 @@ final class ReaderFlowTests: XCTestCase {
         layout.tap(); app.buttons["四列 · 紧凑"].tap()
         app.terminate()
         app.launchArguments = ["--ui-testing", "--preserve-ui-test-state"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         reveal(layout, in: app)
         XCTAssertEqual(layout.value as? String, "四列 · 紧凑")
         revealShelfCategories(in: app)
@@ -204,7 +204,7 @@ final class ReaderFlowTests: XCTestCase {
     func testCompactShelfContextMenuAndReading() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         let layout = app.buttons["shelfLayout"]
         reveal(layout, in: app)
         layout.tap(); app.buttons["四列 · 紧凑"].tap()
@@ -225,7 +225,7 @@ final class ReaderFlowTests: XCTestCase {
     func testSpineShelfGeometryFilteringAndLayoutPersistence() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         chooseShelfLayout("书脊与封面", in: app)
         app.buttons["manageShelf"].tap()
 
@@ -244,7 +244,14 @@ final class ReaderFlowTests: XCTestCase {
             XCTAssertGreaterThan(book.frame.minX, previous.frame.maxX)
             previous = book
         }
-        XCTAssertGreaterThan(app.buttons["select-letter"].frame.minY, cover.frame.maxY)
+        let slots = max(3, Int((app.frame.width - 44 + 8) / 64))
+        let defaultOrder = ["changfeng", "stars", "sunset", "mountains", "letter", "reunion"]
+        for id in defaultOrder.prefix(slots - 1) {
+            XCTAssertEqual(app.buttons["select-\(id)"].frame.maxY, cover.frame.maxY, accuracy: 2)
+        }
+        if defaultOrder.count > slots - 1 {
+            XCTAssertGreaterThan(app.buttons["select-\(defaultOrder[slots - 1])"].frame.minY, cover.frame.maxY)
+        }
         for id in expected {
             let book = app.buttons["select-\(id)"]
             XCTAssertGreaterThanOrEqual(book.frame.width, 44)
@@ -265,7 +272,11 @@ final class ReaderFlowTests: XCTestCase {
 
         let sorting = app.buttons["shelfSort"]
         sorting.tap(); app.buttons["加入时间"].tap()
-        let ordered = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "select-")).allElementsBoundByIndex.map(\.identifier)
+        // AX can place a tall forward-facing cover after its shorter spines.
+        // Verify the actual left-to-right shelf order, using shared baselines.
+        let ordered = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "select-")).allElementsBoundByIndex.sorted {
+            abs($0.frame.maxY - $1.frame.maxY) > 2 ? $0.frame.maxY < $1.frame.maxY : $0.frame.minX < $1.frame.minX
+        }.map(\.identifier)
         XCTAssertEqual(ordered, ["changfeng", "sunset", "stars", "mountains", "letter", "reunion"].map { "select-\($0)" }, "The forward-facing book must not reorder the selected shelf sort")
         revealShelfCategories(in: app)
         app.buttons["shelf-category-comic"].tap()
@@ -276,7 +287,7 @@ final class ReaderFlowTests: XCTestCase {
 
         app.terminate()
         app.launchArguments = ["--ui-testing", "--preserve-ui-test-state"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         let layout = app.buttons["shelfLayout"]
         reveal(layout, in: app)
         XCTAssertEqual(layout.value as? String, "书脊与封面")
@@ -289,7 +300,7 @@ final class ReaderFlowTests: XCTestCase {
     func testSpineShelfRemainsInsidePageAtAccessibilityTextSize() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         chooseShelfLayout("书脊与封面", in: app)
         app.buttons["manageShelf"].tap()
 
@@ -305,10 +316,17 @@ final class ReaderFlowTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(book.frame.minX, app.frame.minX + 21)
             XCTAssertLessThanOrEqual(book.frame.maxX, app.frame.maxX - 21)
         }
-        let nextRow = app.buttons["select-sunset"]
-        reveal(nextRow, in: app)
-        XCTAssertTrue(nextRow.exists)
-        XCTAssertGreaterThan(nextRow.frame.minY, spine.frame.maxY, "Accessibility sizes reduce the first shelf to one cover and one spine")
+        let slots = max(3, Int((app.frame.width - 44 + 8) / 100))
+        let order = ["changfeng", "stars", "sunset", "mountains", "letter", "reunion"]
+        for id in order.prefix(slots - 1) {
+            XCTAssertEqual(app.buttons["select-\(id)"].frame.maxY, spine.frame.maxY, accuracy: 2)
+        }
+        if order.count > slots - 1 {
+            let nextRow = app.buttons["select-\(order[slots - 1])"]
+            reveal(nextRow, in: app)
+            XCTAssertTrue(nextRow.exists)
+            XCTAssertGreaterThan(nextRow.frame.minY, spine.frame.maxY, "Accessibility sizes reduce shelf capacity for the available width")
+        }
         capture(app, name: "ShelfSpinesAccessibility")
     }
 
@@ -316,7 +334,7 @@ final class ReaderFlowTests: XCTestCase {
     func testSpineShelfReadingRestoresProgressAndUpdatesFeaturedCover() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         chooseShelfLayout("书脊与封面", in: app)
         let stars = app.buttons["read-stars"]
         reveal(stars, in: app)
@@ -345,7 +363,7 @@ final class ReaderFlowTests: XCTestCase {
     func testSpineShelfContextSelectionLayoutChangeAndRemovalUndo() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         chooseShelfLayout("书脊与封面", in: app)
         let stars = app.buttons["read-stars"]
         reveal(stars, in: app)
@@ -393,7 +411,7 @@ final class ReaderFlowTests: XCTestCase {
     func testShelfReaderContentsAndPreferences() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         let resume = app.buttons["continueReading"]
         XCTAssertTrue(resume.waitForExistence(timeout: 10))
         resume.tap()
@@ -435,8 +453,8 @@ final class ReaderFlowTests: XCTestCase {
     func testSearchDetailFavoriteAndRead() throws {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
-        app.tabBars.buttons["搜索"].tap()
+        app.launch(); app.openFolioShelf()
+        app.openFolioUtility("search")
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5))
         search.tap()
@@ -452,7 +470,7 @@ final class ReaderFlowTests: XCTestCase {
         acknowledgeFirstGuide(in: app)
         XCTAssertTrue(app.staticTexts["第一章 山脚少年"].waitForExistence(timeout: 5))
         app.buttons["readerClose"].tap()
-        app.tabBars.buttons["书架"].tap()
+        app.folioNavigation.buttons["书架"].tap()
         XCTAssertTrue(app.buttons["阅读云海问道"].waitForExistence(timeout: 5))
     }
     @MainActor
@@ -562,7 +580,7 @@ final class ReaderFlowTests: XCTestCase {
     func testThemedPreferencesResetAndContentsSearchPreserveProgress() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         app.buttons["continueReading"].tap()
         acknowledgeFirstGuide(in: app)
         let chapter = app.staticTexts["chapterTitle"].label
@@ -608,7 +626,7 @@ final class ReaderFlowTests: XCTestCase {
     func testReaderToolbarRoutesFavoriteNarrationAndSkins() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         app.buttons["continueReading"].tap()
         acknowledgeFirstGuide(in: app)
         assertFloatingToolbar(in: app)
@@ -651,7 +669,7 @@ final class ReaderFlowTests: XCTestCase {
             wait(for: [rendered], timeout: 5)
         }
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         app.buttons["continueReading"].tap()
         acknowledgeFirstGuide(in: app)
         app.buttons["readerSettings"].tap()
@@ -702,7 +720,7 @@ final class ReaderFlowTests: XCTestCase {
     func testScrollingReaderFillsScreenWithoutMovingWhenControlsToggle() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         app.buttons["continueReading"].tap()
         acknowledgeFirstGuide(in: app)
         let text = app.textViews["continuousText"]
@@ -749,7 +767,7 @@ final class ReaderFlowTests: XCTestCase {
     func testPagedReaderFillsScreenAndKeepsPageWhenControlsToggle() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         app.buttons["continueReading"].tap()
         acknowledgeFirstGuide(in: app)
         app.buttons["readerSettings"].tap()
@@ -780,7 +798,7 @@ final class ReaderFlowTests: XCTestCase {
     func testBatchShelfRemovalUndoAndSorting() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         let manage = app.buttons["manageShelf"]
         reveal(manage, in: app)
         manage.tap()
@@ -804,8 +822,8 @@ final class ReaderFlowTests: XCTestCase {
     func testHistoryFindsUnfavoritedBook() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
-        app.tabBars.buttons["搜索"].tap()
+        app.launch(); app.openFolioShelf()
+        app.openFolioUtility("search")
         let search = app.searchFields.firstMatch
         search.tap(); search.typeText("明日")
         app.buttons["result-echo"].tap()
@@ -813,7 +831,7 @@ final class ReaderFlowTests: XCTestCase {
         acknowledgeFirstGuide(in: app)
         XCTAssertTrue(app.staticTexts["chapterTitle"].waitForExistence(timeout: 5))
         app.buttons["readerClose"].tap()
-        app.tabBars.buttons["我的"].tap()
+        app.openReadingSpace()
         app.buttons["readingHistory"].tap()
         XCTAssertTrue(app.buttons["history-echo"].waitForExistence(timeout: 5))
         app.buttons["history-save-echo"].tap()
@@ -826,7 +844,7 @@ final class ReaderFlowTests: XCTestCase {
     func testSimulatedUpdatesResumeAndMarkRead() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         app.buttons["shelfUpdates"].tap()
         XCTAssertTrue(app.buttons["update-read-changfeng"].waitForExistence(timeout: 5))
         app.buttons["update-read-changfeng"].tap()
@@ -847,7 +865,7 @@ final class ReaderFlowTests: XCTestCase {
     func testFirstReadingGuideOnlyAppearsOnceAcrossBooksAndRelaunch() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         app.buttons["continueReading"].tap()
         XCTAssertTrue(app.staticTexts["gestureGuideTitle"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["gestureGuideMode"].label, "当前模式 · 上下滚动")
@@ -860,7 +878,7 @@ final class ReaderFlowTests: XCTestCase {
         acknowledgeFirstGuide(in: app)
         XCTAssertEqual(app.staticTexts["chapterTitle"].label, "第三章 山雨欲来")
         app.buttons["readerClose"].tap()
-        app.tabBars.buttons["搜索"].tap()
+        app.openFolioUtility("search")
         let search = app.searchFields.firstMatch
         search.tap(); search.typeText("群星")
         app.buttons["result-stars"].tap()
@@ -870,7 +888,7 @@ final class ReaderFlowTests: XCTestCase {
         app.buttons["readerClose"].tap()
         app.terminate()
         app.launchArguments = ["--ui-testing", "--preserve-ui-test-state"]
-        app.launch()
+        app.launch(); app.openFolioShelf()
         app.buttons["continueReading"].tap()
         XCTAssertTrue(app.staticTexts["chapterTitle"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["gestureGuideTitle"].exists)
@@ -880,8 +898,8 @@ final class ReaderFlowTests: XCTestCase {
     func testGuideCanBeReviewedFromSettingsWithoutChangingReadingPosition() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
-        app.tabBars.buttons["我的"].tap()
+        app.launch(); app.openFolioShelf()
+        app.openReadingSpace()
         app.buttons["阅读偏好"].tap()
         preferenceCategory("operation", in: app)
         app.segmentedControls.buttons["左右翻页"].tap()
@@ -897,7 +915,7 @@ final class ReaderFlowTests: XCTestCase {
         XCTAssertEqual(app.buttons["dismissGestureGuide"].label, "知道了")
         app.buttons["dismissGestureGuide"].tap()
         app.buttons["完成"].tap()
-        app.tabBars.buttons["书架"].tap()
+        app.folioNavigation.buttons["书架"].tap()
         app.buttons["continueReading"].tap()
         // Reviewing help before the first read does not consume the first-use presentation.
         XCTAssertTrue(app.buttons["dismissGestureGuide"].waitForExistence(timeout: 5))

@@ -3,14 +3,14 @@ import XCTest
 final class DiscoveryFlowTests: XCTestCase {
     @MainActor private func launch() -> XCUIApplication {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--online-fixtures", "--discovery-fixtures"]; app.launch(); return app
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--online-fixtures", "--discovery-fixtures"]; app.launch(); app.openFolioShelf(); return app
     }
     @MainActor private func reveal(_ element: XCUIElement, app: XCUIApplication) {
         for _ in 0..<8 { if element.isHittable { return }; app.swipeUp() }
         XCTAssertTrue(element.isHittable)
     }
     @MainActor func testPreciseSearchToggleFiltersIrrelevantBooksAndDetailHasRefresh() {
-        let app = launch(); app.tabBars.buttons["搜索"].tap()
+        let app = launch(); app.openFolioUtility("search")
         let field = app.searchFields.firstMatch; XCTAssertTrue(field.waitForExistence(timeout: 5)); field.tap(); field.typeText("精准测试\n")
         let exact = app.switches["exactSearchToggle"]; XCTAssertTrue(exact.waitForExistence(timeout: 5))
         if exact.value as? String == "1" { exact.tap() }
@@ -28,12 +28,12 @@ final class DiscoveryFlowTests: XCTestCase {
         if exact.value as? String == "1" { exact.tap() }
     }
     @MainActor func testSourceTabOpensRichDiscoverySwitchesCategoriesAndKeepsSimpleMode() {
-        let app = launch(); app.tabBars.buttons["我的"].tap()
+        let app = launch(); app.folioNavigation.buttons["设置"].tap()
         app.buttons["profileSettings"].tap()
         let settings = app.buttons["interfaceSettings"]; reveal(settings, app: app); settings.tap()
         let sourceSwitch = app.switches["nav-toggle-sources"]; reveal(sourceSwitch, app: app)
         sourceSwitch.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
-        let sources = app.tabBars.buttons["书源"]; XCTAssertTrue(sources.waitForExistence(timeout: 5)); sources.tap()
+        let sources = app.folioNavigation.buttons["书源"]; XCTAssertTrue(sources.waitForExistence(timeout: 5)); sources.tap()
         app.buttons["sourceMore"].tap()
         let discovery = app.buttons["sourcesDiscover"]; XCTAssertTrue(discovery.waitForExistence(timeout: 5)); discovery.tap()
         let mode = app.buttons["discoveryMode"]; XCTAssertTrue(mode.waitForExistence(timeout: 5)); mode.tap()
@@ -60,13 +60,13 @@ private extension DiscoveryFlowTests {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--production", "--online-fixtures", "--discovery-fixtures", "--discovery-filter-fixtures"]
         if largeText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
-        app.launch()
-        app.tabBars.buttons["我的"].tap()
+        app.launch(); app.openFolioShelf()
+        app.folioNavigation.buttons["设置"].tap()
         app.buttons["profileSettings"].tap()
         let settings = app.buttons["interfaceSettings"]; reveal(settings, app: app); settings.tap()
         let sourceSwitch = app.switches["nav-toggle-sources"]; reveal(sourceSwitch, app: app)
         sourceSwitch.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
-        let sources = app.tabBars.buttons["书源"]; XCTAssertTrue(sources.waitForExistence(timeout: 5)); sources.tap()
+        let sources = app.folioNavigation.buttons["书源"]; XCTAssertTrue(sources.waitForExistence(timeout: 5)); sources.tap()
         app.buttons["sourceMore"].tap(); app.buttons["sourcesDiscover"].tap()
         let mode = app.buttons["discoveryMode"]; XCTAssertTrue(mode.waitForExistence(timeout: 5)); mode.tap()
         app.buttons["discoveryRichMode"].tap()
@@ -84,7 +84,7 @@ private extension DiscoveryFlowTests {
             let bars = (foregroundBars.isEmpty ? Array(navigationBars.suffix(1)) : foregroundBars).map(\.frame)
                 .filter { !$0.isEmpty && $0.intersects(screen) }
             let top = max(screen.minY + 44, (bars.map(\.maxY).max() ?? screen.minY) + 8)
-            let tabs = app.tabBars.allElementsBoundByIndex.filter(\.isHittable).map(\.frame)
+            let tabs = [app.folioNavigation].filter(\.isHittable).map(\.frame)
                 .filter { !$0.isEmpty && $0.intersects(screen) }
             let bottom = min(screen.maxY - 24, (tabs.map(\.minY).min() ?? screen.maxY) - 8)
             return CGRect(x: screen.minX, y: top, width: screen.width, height: max(0, bottom - top))

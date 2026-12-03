@@ -3,7 +3,7 @@ import XCTest
 final class ReaderSelectionFlowTests: XCTestCase {
     @MainActor func testLongPressCanCopyInScrollingAndPagedModesWithoutTurningChapter() {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing"]; app.launch()
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing"]; app.launch(); app.openFolioShelf()
         app.buttons["continueReading"].tap()
         if app.buttons["dismissGestureGuide"].waitForExistence(timeout: 3) { app.buttons["dismissGestureGuide"].tap() }
         let chapter = app.staticTexts["chapterTitle"].label

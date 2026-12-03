@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-03",
+  "baseRevision": "2f10a08",
+  "fullUITestRun": {
+    "total": 119,
+    "passed": 90,
+    "failed": 29,
+    "note": "启动时工作副本快照；后续定向复测按下面清单记录，未重跑整套。",
+    "resultBundle": "/tmp/zhuying-development-derived/Logs/Test/Test-Zhuying-2026.12.03_19-15-24-+0800.xcresult"
+  },
+  "initialFailuresPassedOnRetest": [
+    "ExtensionToolsFlowTests/testBackendStartsOffAndRequiresConfirmationAndValidCredentials()",
+    "ProductionStorageFlowTests/testBackupAndCacheKeepOriginalEntriesAndAllowPickerCancellation()",
+    "ExtensionToolsFlowTests/testBrowserRejectsNonHTTPSWithoutLoadingOrImporting()",
+    "OnlineReadingFlowTests/testReaderRefreshAndBothCacheActionsKeepCurrentChapterReadable()",
+    "FeatureFlowTests/testSourceEditingAndBatchReport()",
+    "SmartImportFlowTests/testSourcesValidationHelpAndPickerCancellation()",
+    "ReaderFlowTests/testSpineShelfGeometryFilteringAndLayoutPersistence()",
+    "ReaderFlowTests/testSpineShelfRemainsInsidePageAtAccessibilityTextSize()",
+    "GlobalThemeFlowTests/testThemeEditorKeepsExistingPagesAndCanSaveCustomInterface()",
+    "FeatureFlowTests/testThemeLibraryImportPreviewFiltersAndDetails()",
+    "ReadingPreferencesFlowTests/testToolboxNativeReadingSettingsRoutesExposeLiveControls()"
+  ],
+  "unresolvedFilePickerTests": [
+    "SmartImportFlowTests/testActualFileImportReadingDuplicateAndRestart()",
+    "LegadoSourceFlowTests/testAppliedThemePreservesScriptSourceReadingAndRestart()",
+    "SourceDiagnosticsFlowTests/testAuthenticationFailureUsesOriginalLoginRouteAndPreservesRetry()",
+    "GlobalThemeFlowTests/testBubbleQuickScopeKeepsCurrentInterfaceAndCanDeleteActivePartInPlace()",
+    "MediaFlowTests/testComicActualArchivePreviewPagingStripAndRestart()",
+    "ThemeAssetsFlowTests/testFileImportIncludesAssetsAndIndependentResources()",
+    "LegadoSourceFlowTests/testImportedHTMLRulesSearchReadNextChapterAndRestart()",
+    "LegadoSourceFlowTests/testImportedSynchronousScriptRulesSearchReadNextChapterAndRestart()",
+    "SourcePackageFlowTests/testNativeJSONFilePreviewConfirmAndSourceRestart()",
+    "SourceDiagnosticsFlowTests/testOriginalFilesImportTwoBooksSixChaptersAndRealProcessRestart()",
+    "LegadoLoginFlowTests/testOriginalLoginUIStoresInputsAwaitsBrowserAndLogoutClearsRestartedState()",
+    "MediaFlowTests/testPDFActualImportPagesBookmarkAndRestart()",
+    "SmartImportFlowTests/testProductionDatabaseImportThreeChaptersBackgroundAndRestart()",
+    "GlobalThemeFlowTests/testRealInkMountainLightAndDarkPackagesImportApplyAndRenderInExistingShelf()",
+    "GlobalThemeFlowTests/testReceivedThemeCanBePreviewedSavedWithoutApplyingThenFullyApplied()",
+    "LegadoLoginFlowTests/testRightSwipeOffersScopedLoginRefreshAndBrowserWithoutRemovingLeftSwipeEdit()",
+    "SmartImportFlowTests/testShelfAutomaticPickerCancelAndReopenOnlyImportsSelectedFileOnce()",
+    "SmartImportFlowTests/testShelfShortcutAndUnsupportedFile()"
+  ],
+  "nativeUnitTests": {
+    "total": 681,
+    "failed": 0,
+    "log": "/tmp/zhuying-folio-final-validation.log"
+  },
+  "nodeTests": {
+    "total": 106,
+    "failed": 0,
+    "log": "/tmp/zhuying-folio-node-delivery.log"
+  },
+  "fullRunRuntimeWarnings": [
+    {
+      "issueType": "Runtime Warning",
+      "message": "Invalid frame dimension (negative or non-finite)."
+    },
+    {
+      "issueType": "Runtime Warning",
+      "message": "Publishing changes from within view updates is not allowed, this will cause undefined behavior."
+    }
+  ],
+  "completeUIAcceptance": false
+}

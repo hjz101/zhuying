@@ -15,9 +15,9 @@ final class LegadoSourceFlowTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--production", "--legado-fixtures"] + (themed ? ["--global-theme-fixtures"] : [])
-        app.launch()
+        app.launch(); app.openFolioShelf()
         if themed {
-            XCTAssertTrue(app.tabBars.buttons["我的"].waitForExistence(timeout: 10)); app.tabBars.buttons["我的"].tap()
+            XCTAssertTrue(app.folioNavigation.buttons["设置"].waitForExistence(timeout: 10)); app.folioNavigation.buttons["设置"].tap()
             let themes = app.buttons["profileThemes"]; reveal(themes, app: app); themes.tap()
             let night = app.buttons["globalTheme-zhuying.builtin.night"]; reveal(night, app: app); night.tap()
             let apply = app.buttons["globalThemeApply"]; reveal(apply, app: app); apply.tap()
@@ -27,7 +27,7 @@ final class LegadoSourceFlowTests: XCTestCase {
             XCTAssertEqual(app.staticTexts["globalThemeCurrent"].label, "幻想夜航")
             app.navigationBars.buttons.element(boundBy: 0).tap()
         }
-        XCTAssertTrue(app.tabBars.buttons["我的"].waitForExistence(timeout: 10)); app.tabBars.buttons["我的"].tap()
+        XCTAssertTrue(app.folioNavigation.buttons["设置"].waitForExistence(timeout: 10)); app.folioNavigation.buttons["设置"].tap()
         let sources = app.buttons["profileSources"]; reveal(sources, app: app); sources.tap()
         app.buttons["sourceAdd"].tap(); app.buttons["导入书源"].tap()
         let methods = app.segmentedControls["sourcePackageMethod"]
@@ -35,20 +35,15 @@ final class LegadoSourceFlowTests: XCTestCase {
         app.buttons["选择 JSON 文件"].tap()
         let name = scripted ? "竹影阅读3.0脚本源" : "竹影阅读3.0规则源"
         let file = app.collectionViews["File View"].descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-        if !file.waitForExistence(timeout: 3) {
-            tap(["Browse", "浏览"], app: app); tap(["Browse", "浏览"], app: app)
-            tap(["On My iPhone", "我的iPhone", "我的 iPhone"], app: app)
-            let folder = app.collectionViews["File View"].cells.matching(NSPredicate(format: "identifier IN %@", ["竹影, Container", "Zhuying, Container"])).firstMatch
-            if folder.waitForExistence(timeout: 5) { folder.tap() }
-        }
-        XCTAssertTrue(file.waitForExistence(timeout: 8), app.debugDescription); file.tap(); tap(["Open", "打开"], app: app)
+        app.revealFixtureFile(file)
+        XCTAssertTrue(file.waitForExistence(timeout: 8), app.debugDescription); app.tapFilePickerItem(file); tap(["Open", "打开"], app: app)
         let note = app.staticTexts["sourcePackageLegado"]
         XCTAssertTrue(note.waitForExistence(timeout: 8)); XCTAssertTrue(note.label.contains("基础兼容"))
         let confirm = app.buttons["sourcePackageConfirm"]; reveal(confirm, app: app); confirm.tap()
         XCTAssertTrue(app.staticTexts["sourcePackageMessage"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["sourcePackageMessage"].label.contains("已保存 1 个书源"))
         app.navigationBars.buttons.element(boundBy: 0).tap(); app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.tabBars.buttons["搜索"].tap()
+        app.openFolioUtility("search")
         let search = app.searchFields.firstMatch
         XCTAssertTrue(search.waitForExistence(timeout: 5)); search.tap(); search.typeText("山间来信")
         let result = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'online-result-'")).firstMatch
@@ -69,12 +64,12 @@ final class LegadoSourceFlowTests: XCTestCase {
         wait(for: [next], timeout: 10)
         let screenshot = XCTAttachment(screenshot: app.screenshot()); screenshot.name = scripted ? "Legado-Synchronous-Script-Reader" : "Legado-HTML-Rule-Reader"; screenshot.lifetime = .keepAlways; add(screenshot)
         app.buttons["readerClose"].tap()
-        app.terminate(); app.launchArguments = ["--ui-testing", "--production", "--legado-fixtures", "--preserve-ui-test-state"] + (themed ? ["--global-theme-fixtures"] : []); app.launch()
+        app.terminate(); app.launchArguments = ["--ui-testing", "--production", "--legado-fixtures", "--preserve-ui-test-state"] + (themed ? ["--global-theme-fixtures"] : []); app.launch(); app.openFolioShelf()
         XCTAssertTrue(app.buttons["continueReading"].waitForExistence(timeout: 10)); app.buttons["continueReading"].tap()
         let restored = expectation(for: NSPredicate(format: "value CONTAINS %@", phrase.replacingOccurrences(of: "第1章", with: "第2章")), evaluatedWith: app.textViews["continuousText"])
         wait(for: [restored], timeout: 10)
         if themed {
-            app.buttons["readerClose"].tap(); app.tabBars.buttons["我的"].tap()
+            app.buttons["readerClose"].tap(); app.folioNavigation.buttons["设置"].tap()
             let themes = app.buttons["profileThemes"]; reveal(themes, app: app); themes.tap()
             XCTAssertEqual(app.staticTexts["globalThemeCurrent"].label, "幻想夜航")
         }

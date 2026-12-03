@@ -3,9 +3,9 @@ import XCTest
 final class ProductionLaunchTests: XCTestCase {
     @MainActor func testProductionSourceBasicEditAndDisableSurviveRestart() {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--native-source-fixtures"]; app.launch()
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production", "--native-source-fixtures"]; app.launch(); app.openFolioShelfUnlessStorageAlert()
         func openSources() {
-            app.tabBars.buttons["我的"].tap()
+            app.folioNavigation.buttons["设置"].tap()
             let source = app.buttons["profileSources"]
             for _ in 0..<8 { if source.isHittable { break }; app.swipeUp() }
             source.tap(); XCTAssertTrue(app.buttons["source-row-shushan"].waitForExistence(timeout: 5))
@@ -19,7 +19,7 @@ final class ProductionLaunchTests: XCTestCase {
         name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "用户配置测试源".count) + "我的接口")
         app.switches["启用书源"].tap(); app.buttons["sourceConfigSave"].tap()
         XCTAssertTrue(app.staticTexts["已保存书源基本信息。"].waitForExistence(timeout: 5))
-        app.terminate(); app.launchArguments = ["--ui-testing", "--production", "--native-source-fixtures", "--preserve-ui-test-state"]; app.launch()
+        app.terminate(); app.launchArguments = ["--ui-testing", "--production", "--native-source-fixtures", "--preserve-ui-test-state"]; app.launch(); app.openFolioShelfUnlessStorageAlert()
         openSources()
         XCTAssertTrue(app.buttons["source-row-shushan"].label.contains("我的接口"))
         XCTAssertFalse(app.buttons["source-row-shushan"].label.contains("用户配置测试源"), "Preserving state must not reapply the launch fixture")
@@ -27,12 +27,12 @@ final class ProductionLaunchTests: XCTestCase {
     }
     @MainActor func testProductionStatisticsAndAudioEntriesKeepTruthfulEmptyStates() {
         continueAfterFailure = false
-        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production"]; app.launch()
+        let app = XCUIApplication(); app.launchArguments = ["--ui-testing", "--production"]; app.launch(); app.openFolioShelfUnlessStorageAlert()
         XCTAssertTrue(app.staticTexts["这里还没有故事"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["足迹"].tap()
+        app.openFolioUtility("footprints")
         XCTAssertTrue(app.staticTexts["真实阅读记录 · 前台阅读，空闲 60 秒停止计时 · 朗读单独记录"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.staticTexts["activityTotal"].label, "0 分钟")
-        app.tabBars.buttons["我的"].tap()
+        app.openReadingSpace()
         XCTAssertTrue(app.staticTexts["今天读了 · 实际记录"].waitForExistence(timeout: 5))
         let tools = app.buttons["allTools"]
         for _ in 0..<8 { if tools.isHittable { break }; app.swipeUp() }
@@ -53,11 +53,11 @@ final class ProductionLaunchTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--production", "--storage-retry-fixture"]
-        app.launch()
+        app.launch(); app.openFolioShelfUnlessStorageAlert()
         let alert = app.alerts["本地记录提示"]
         XCTAssertTrue(alert.waitForExistence(timeout: 10))
         XCTAssertTrue(alert.staticTexts["书库读取或升级失败，原有文件和记录已保留，请重试。"].exists)
-        alert.buttons["重试"].tap()
+        alert.buttons["重试"].tap(); app.openFolioShelf()
         XCTAssertTrue(app.staticTexts["这里还没有故事"].waitForExistence(timeout: 10))
         let dismissed = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.alerts.firstMatch)
         wait(for: [dismissed], timeout: 5)
@@ -68,10 +68,10 @@ final class ProductionLaunchTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--production", "--global-theme-fixtures"]
-        app.launch()
+        app.launch(); app.openFolioShelfUnlessStorageAlert()
         XCTAssertTrue(app.staticTexts["这里还没有故事"].waitForExistence(timeout: 10))
         func openThemes() {
-            app.tabBars.buttons["我的"].tap()
+            app.folioNavigation.buttons["设置"].tap()
             let themes = app.buttons["profileThemes"]
             for _ in 0..<8 { if themes.isHittable { break }; app.swipeUp() }
             themes.tap()
@@ -93,7 +93,7 @@ final class ProductionLaunchTests: XCTestCase {
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5))
         app.terminate()
         app.launchArguments = ["--ui-testing", "--production", "--global-theme-fixtures", "--preserve-ui-test-state"]
-        app.launch()
+        app.launch(); app.openFolioShelfUnlessStorageAlert()
         XCTAssertTrue(app.staticTexts["这里还没有故事"].waitForExistence(timeout: 10))
         openThemes()
         XCTAssertTrue(app.staticTexts["globalThemeCurrent"].waitForExistence(timeout: 10))
@@ -104,7 +104,7 @@ final class ProductionLaunchTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--production", "--legacy-library-fixtures"]
-        app.launch()
+        app.launch(); app.openFolioShelfUnlessStorageAlert()
         let resume = app.buttons["continueReading"]
         XCTAssertTrue(resume.waitForExistence(timeout: 10)); resume.tap()
         XCTAssertEqual(app.staticTexts["chapterTitle"].label, "第二章 重逢")
@@ -116,7 +116,7 @@ final class ProductionLaunchTests: XCTestCase {
         app.buttons["readerClose"].tap()
         app.terminate()
         app.launchArguments = ["--ui-testing", "--production", "--preserve-ui-test-state", "--corrupt-migrated-legacy-fixtures"]
-        app.launch()
+        app.launch(); app.openFolioShelfUnlessStorageAlert()
         XCTAssertTrue(resume.waitForExistence(timeout: 10)); resume.tap()
         XCTAssertEqual(app.staticTexts["chapterTitle"].label, "第二章 重逢")
         assertReaderText("升级前已经读到的真实段落。", app: app)
@@ -130,13 +130,13 @@ final class ProductionLaunchTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--production", "--native-source-fixtures"]
-        app.launch()
+        app.launch(); app.openFolioShelfUnlessStorageAlert()
         let groups = app.buttons["shelf-feature-shelf"]
         XCTAssertTrue(groups.waitForExistence(timeout: 10))
         groups.tap()
         XCTAssertTrue(app.buttons["createShelfGroup"].waitForExistence(timeout: 5))
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        app.tabBars.buttons["我的"].tap()
+        app.folioNavigation.buttons["设置"].tap()
         let sources = app.buttons["profileSources"]
         if !sources.isHittable { app.swipeUp() }
         sources.tap()
@@ -160,7 +160,7 @@ final class ProductionLaunchTests: XCTestCase {
     func testProductionEmptyShelfAndDemoRemainIsolatedWithSharedNavigation() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--production"]
-        app.launch()
+        app.launch(); app.openFolioShelfUnlessStorageAlert()
         XCTAssertTrue(app.buttons["shelf-category-novel"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["这里还没有故事"].exists)
         XCTAssertFalse(app.buttons["continueReading"].exists)
@@ -172,12 +172,12 @@ final class ProductionLaunchTests: XCTestCase {
         add(empty)
         app.terminate()
         app.launchArguments = ["--ui-testing"]
-        app.launch()
+        app.launch(); app.openFolioShelfUnlessStorageAlert()
         XCTAssertTrue(app.buttons["continueReading"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["shelfUpdates"].exists)
         app.terminate()
         app.launchArguments = ["--ui-testing", "--production", "--preserve-ui-test-state"]
-        app.launch()
+        app.launch(); app.openFolioShelfUnlessStorageAlert()
         XCTAssertTrue(app.staticTexts["这里还没有故事"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.buttons["continueReading"].exists)
     }

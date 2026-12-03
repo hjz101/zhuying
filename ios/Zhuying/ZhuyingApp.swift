@@ -124,7 +124,7 @@ struct RootView: View {
     @EnvironmentObject private var navigation: NavigationStore
     @EnvironmentObject private var shushan: ShushanAccountStore
     @Environment(\.scenePhase) private var scenePhase
-    @State private var selectedTab = AppTab.shelf
+    @State private var selectedTab = AppTab.cover
     @State private var showPlayer = false
     @State private var sharedImport: ShareImportRequest?
 
@@ -207,7 +207,6 @@ struct RootView: View {
         }
         .sheet(item:$sharedImport) { request in NavigationStack { ShareImportView(request:request).toolbar { ToolbarItem(placement:.topBarTrailing) { Button("完成") { sharedImport = nil } } } } }
         .onReceive(NotificationCenter.default.publisher(for: .showImportedShelf)) { _ in selectedTab = .shelf }
-        .onChange(of: navigation.visibleTabs) { _, _ in selectedTab = navigation.validSelection(selectedTab) }
         .sheet(isPresented: $showPlayer) {
             NavigationStack { FeatureDemoView(feature: FeatureCatalog.feature("backgroundAudio"))
                 .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("完成") { showPlayer = false } } } }
@@ -231,12 +230,13 @@ struct RootView: View {
     }
     private var readerCloseLabel: String {
         switch selectedTab {
+        case .cover: "返回封面"
         case .shelf: "返回书架"
         case .footprints: "返回足迹"
         case .discover: "返回发现"
         case .sources: "返回书源"
         case .tools: "返回工具"
-        case .profile: "返回我的"
+        case .profile: "返回设置"
         case .search: "返回搜索"
         }
     }
@@ -249,45 +249,22 @@ struct RootView: View {
             }
         }
     }
-    @ViewBuilder private var navigationTabs: some View {
-        if #available(iOS 26.0, *) {
-            modernTabs.tabBarMinimizeBehavior(navigation.autoCollapse ? .onScrollDown : .never)
-        } else if #available(iOS 18.0, *) {
-            modernTabs
-        } else {
-            TabView(selection: $selectedTab) {
-                ForEach(navigation.visibleTabs + [.search]) { tab in
-                    tabPage(tab).tabItem { ThemeLabel(tab.title, systemImage: tab.icon, role: "navigation." + tab.rawValue, selected: selectedTab == tab) }.tag(tab)
-                }
-            }
-        }
-    }
-    @available(iOS 18.0, *)
-    private var modernTabs: some View {
-        TabView(selection: $selectedTab) {
-            ForEach(navigation.visibleTabs) { tab in
-                Tab(value: tab) { tabPage(tab) } label: { ThemeLabel(tab.title, systemImage: tab.icon, role: "navigation." + tab.rawValue, selected: selectedTab == tab) }
-            }
-            Tab(value: AppTab.search, role: .search) { tabPage(.search) } label: { ThemeLabel("搜索", systemImage: "magnifyingglass", role: "navigation.search", selected: selectedTab == .search) }
-        }
+    private var navigationTabs: some View {
+        FolioNavigationView(selection: $selectedTab, page: { tabPage($0) }, player: { miniPlayer })
     }
     private func tabPage(_ tab: AppTab) -> some View {
-        NavigationStack {
+        Group {
             switch tab {
-            case .shelf: ShelfView(onDiscover: { selectedTab = .search })
+            case .cover: FolioCoverView(onShelf: { selectedTab = .shelf }, onSearch: { selectedTab = .search })
+            case .shelf: ShelfView(onDiscover: { selectedTab = .search }, folio: true)
             case .footprints: FootprintsView()
             case .discover: DiscoverView()
-            case .sources: FeatureHubView(sourceOnly: true)
+            case .sources: SourceManagementView(includesRichText: true).appPageStyle()
             case .tools: FeatureHubView()
             case .profile: ProfileView(onShelf: { selectedTab = .shelf })
             case .search: DiscoverView(searchEntry: true)
             }
-        }.background(ThemeSurface().ignoresSafeArea())
-            .background(ThemeNavigationAppearance().frame(width: 0, height: 0))
-            .toolbarBackground(AppThemePalette(appearance: globalTheme.active.document.app).background, for: .tabBar)
-            .toolbarBackground(.visible, for: .tabBar)
-            .toolbarColorScheme(globalTheme.active.document.app.dark ? .dark : .light, for: .tabBar)
-            .safeAreaInset(edge: .bottom, spacing: 0) { miniPlayer }
+        }
     }
     @ViewBuilder private var miniPlayer: some View {
             if !store.isDemo && store.reader == nil { ProductionMiniPlayer(audio:store.audio,open:{showPlayer = true}) }

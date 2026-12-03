@@ -4,7 +4,7 @@ final class ThemeAssetsFlowTests: XCTestCase {
     @MainActor private func launch(fixtures: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication(); app.launchArguments = fixtures ? ["--ui-testing", "--theme-fixtures"] : ["--ui-testing"]
-        app.launch(); app.tabBars.buttons["我的"].tap()
+        app.launch(); app.openFolioShelf(); app.folioNavigation.buttons["设置"].tap()
         let themes = app.buttons["profileThemes"]
         reveal(themes, app: app); themes.tap()
         app.buttons["globalThemeTools"].tap()
@@ -77,17 +77,8 @@ final class ThemeAssetsFlowTests: XCTestCase {
         back(app)
         app.buttons["globalThemeImport"].tap()
         let file = app.collectionViews["File View"].descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "阅读套装")).firstMatch
-        if !file.waitForExistence(timeout: 3) {
-            for labels in [["Browse", "浏览"], ["Browse", "浏览"], ["On My iPhone", "我的iPhone", "我的 iPhone"]] {
-                for label in labels {
-                    let item = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
-                    if item.exists && item.isHittable { item.tap(); break }
-                }
-            }
-            let folder = app.collectionViews["File View"].cells.matching(NSPredicate(format: "identifier IN %@", ["竹影, Container", "Zhuying, Container"])).firstMatch
-            if folder.waitForExistence(timeout: 5) { folder.tap() }
-        }
-        XCTAssertTrue(file.waitForExistence(timeout: 8), app.debugDescription); file.tap()
+        app.revealFixtureFile(file)
+        XCTAssertTrue(file.waitForExistence(timeout: 8), app.debugDescription); app.tapFilePickerItem(file)
         if app.buttons["Open"].waitForExistence(timeout: 1) { app.buttons["Open"].tap() }
         else if app.buttons["打开"].exists { app.buttons["打开"].tap() }
         XCTAssertTrue(app.staticTexts["新增 2 套主题、3 款标题、3 款气泡 · 重复 1 项 · 无效 1 项"].waitForExistence(timeout: 10))
@@ -106,9 +97,9 @@ final class ThemeAssetsFlowTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--production"]
-        app.launch()
-        XCTAssertTrue(app.tabBars.buttons["我的"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["我的"].tap()
+        app.launch(); app.openFolioShelf()
+        XCTAssertTrue(app.folioNavigation.buttons["设置"].waitForExistence(timeout: 10))
+        app.folioNavigation.buttons["设置"].tap()
         let themes = app.buttons["profileThemes"]
         reveal(themes, app: app); themes.tap()
         app.buttons["globalThemeTools"].tap()
@@ -131,9 +122,9 @@ final class ThemeAssetsFlowTests: XCTestCase {
 
         app.terminate()
         app.launchArguments = ["--ui-testing", "--production", "--preserve-ui-test-state"]
-        app.launch()
-        XCTAssertTrue(app.tabBars.buttons["我的"].waitForExistence(timeout: 10))
-        app.tabBars.buttons["我的"].tap()
+        app.launch(); app.openFolioShelf()
+        XCTAssertTrue(app.folioNavigation.buttons["设置"].waitForExistence(timeout: 10))
+        app.folioNavigation.buttons["设置"].tap()
         reveal(themes, app: app); themes.tap()
         app.buttons["globalThemeTools"].tap()
         app.buttons["globalThemeReadingAssets"].tap()

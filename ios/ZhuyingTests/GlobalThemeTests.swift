@@ -227,6 +227,10 @@ final class GlobalThemeTests: XCTestCase {
         let contract = try XCTUnwrap(kit.first { $0.0 == "theme-contract.json" }?.1)
         let object = try JSONSerialization.jsonObject(with: contract) as! [String: Any]
         XCTAssertEqual(Set(object["requiredColorRoles"] as! [String]), AppThemeAppearance.requiredColors)
+        let iconRoles = Set(try XCTUnwrap(object["semanticIconRoles"] as? [String]))
+        for tab in AppTab.allCases {
+            XCTAssertTrue(iconRoles.contains("navigation." + tab.rawValue), "Theme packages must retain the icon role for \(tab.rawValue)")
+        }
     }
     func testProductionBackupKeepsGlobalThemeResourcesAcrossGenerationRestore() async throws {
         let root = directory.appendingPathComponent("production")

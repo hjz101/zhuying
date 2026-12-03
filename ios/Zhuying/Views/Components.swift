@@ -97,17 +97,7 @@ struct BookCover: View {
     var body: some View {
         ZStack {
             Color(hex: colors.0)
-            GeometryReader { geo in
-                if book.color == "indigo" || book.color == "blue" {
-                    Circle().fill(LinearGradient(colors: [.white.opacity(0.2), .clear], startPoint: .topLeading, endPoint: .bottomTrailing))
-                        .frame(width: width * 0.9).offset(x: width * 0.35, y: geo.size.height * 0.69)
-                    Ellipse().stroke(.white.opacity(0.18), lineWidth: 0.5).frame(width: width * 1.9, height: width * 0.5).rotationEffect(.degrees(-35)).offset(x: -width * 0.4, y: geo.size.height * 0.66)
-                } else {
-                    Circle().fill(Color(hex: 0xE7D5A0).opacity(0.55)).frame(width: width * 0.26).offset(x: width * 0.55, y: geo.size.height * 0.63)
-                    MountainShape().fill(Color(hex: colors.2).opacity(0.4)).frame(height: geo.size.height * 0.37).scaleEffect(x: -1).offset(y: geo.size.height * 0.63)
-                    MountainShape().fill(Color(hex: colors.2)).frame(height: geo.size.height * 0.31).offset(y: geo.size.height * 0.69)
-                }
-            }.accessibilityHidden(true).allowsHitTesting(false)
+            FolioIllustration(color: book.color)
             VStack(spacing: 0) {
                 Text("竹 影 · 故 事 典 藏").font(.system(size: width * 0.042)).tracking(1.2).opacity(0.5).padding(.top, width * 0.13)
                 Spacer().frame(height: width * 0.2)
@@ -124,7 +114,7 @@ struct BookCover: View {
                 Spacer()
             }
         }
-        .foregroundStyle(Color(hex: colors.1))
+        .foregroundStyle(["indigo", "blue", "wine"].contains(book.color) ? Color.white : Color(hex: 0x23483C))
         .frame(width: width, height: width * 1.38)
         .overlay {
             if savedCover == nil, let background = appAppearance.bundle.document.app.backgrounds["cover.default"], let image = appAppearance.image(background.path) {
